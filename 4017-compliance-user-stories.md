@@ -18,8 +18,8 @@ As a compliance reviewer, I want to trace each result to a versioned rule, so th
 
 - For each supported framework version, the extension loads a versioned rule-set file. The mapping identifies the framework version, rule-set version, requirement, rule, matched architecture signals, and any matching CALM controls.
 - A rule can use node type, relationship type, protocol, and data classification in metadata to determine applicability. For an applicable requirement, the mapping links controls with a recognized `requirement-url` at the relevant architecture, node, or relationship scope. If no control matches, the result records a gap. A requirement whose applicability conditions fail is reported as not applicable.
-- Running the same architecture against the same rule-set version yields the same statuses, matching controls, and gaps. Mapping runs with no LLM configured.
-- Tests cover a matching control, a missing control, and both sides of each applicability trigger in the shipped rule sets.
+- For a matched requirement entry, the mapper checks inline `config` using the pinned rules. It uses `requirement-url` as a match key and records an external `config-url` as unevaluated without fetching it. The same architecture and rule set yield the same coverage, matches, gaps, and configuration findings. Mapping runs with no LLM configured.
+- Tests cover a matching control, an applicable element with no matching control, passing and failing inline values, missing inline evidence, external-only configuration, and both sides of each applicability trigger in the shipped rule sets.
 
 [CALMGuard compliance mapper](../calm-guard/src/lib/agents/compliance-mapper.ts) · [CALMGuard deterministic pre-check](../calm-guard/src/lib/learning/pre-check.ts)
 
@@ -28,7 +28,7 @@ As a compliance reviewer, I want to trace each result to a versioned rule, so th
 As an architect, I want a framework view for the architecture version on screen, so that I can find requirements that need a control.
 
 - The compliance `designer-tab` shows the framework and version. It lists each requirement in the selected rule set with its ID, name, mapping status, and any CALM controls that address it.
-- An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply.
+- An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply. It shows configuration results separately from coverage, including failed checks, insufficient evidence, and unevaluated external configuration.
 - Switching architecture versions shows the results for the new version. If it has no mapping, the tab prompts me to run one.
 
 [CALMGuard control matrix](../calm-guard/src/components/dashboard/control-matrix.tsx)
@@ -46,7 +46,7 @@ The proposed `detail-panel` needs relationship selection support in Hub. The cur
 
 As a platform engineer, I want control evaluations saved with the architecture version, so that reviewers can see them on the diagram and other tools can retrieve them.
 
-- A successful run writes a `control-evaluation` decorator for each CALM control it evaluates. Each decorator passes the existing Standard, targets the evaluated version, identifies the control, and names the nodes or relationships it applies to where relevant.
+- A successful run writes a `control-evaluation` decorator for each matched control with an applicable configuration check. Use `met` for passing checks and `not-met` with a finding for failed checks, insufficient evidence, or a check that could not run because the configuration is external. Keep the precise reason in the saved report. Each decorator passes the existing Standard, targets the evaluated version, identifies the control, and names the nodes or relationships it applies to where relevant.
 - After reopening that version, an authorized reader can retrieve the saved decorators. The built-in overlay draws the applicable control results on their diagram elements.
 - Hub reserves `control-evaluation` for the configured extension writer and rejects writes for that type from other principals. Requirements with no matching control appear in the mapping views without a control evaluation decorator.
 
