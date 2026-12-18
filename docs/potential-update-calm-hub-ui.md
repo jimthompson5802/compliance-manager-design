@@ -1,0 +1,13 @@
+# Potential CALM Hub UI updates for compliance
+
+The [first release](4017-compliance-user-stories.md) uses the existing CALM Hub extension points. All implementation work for that release is in `calm-hub-extensions/compliance`. The changes below are possible follow-up work in `calm-hub-ui`.
+
+| Current limitation and first-release behavior | Potential UI update |
+|---|---|
+| **Assessment selection.** Hub matches an overlay by decorator type or schema, architecture version, and affected element. The compliance tab’s selection does not filter that overlay. The first release publishes one shared assessment per version. Opening another report leaves the published findings as they are. | Pass the selected assessment into the diagram and filter the **Threat findings** view by the assessment reference in the decorators. Keep the framework selection for report lookup. Verify that two users can select different assessments for one version without changing each other’s diagram or the **Control evaluations** overlay. This would also require the compliance extension to make findings for each selectable assessment available to the UI. |
+| **Badge details and drafting.** Hub’s badge details show labels, statuses, and times. Architects select the element and use the compliance tab for requirements, remediation guidance, and a draft request for their assistant. | Add an optional way for a decorator view to open extension-provided details from a badge. Pass the architecture version, selected assessment and framework, selected CALM element, and the finding reference where applicable. Use the existing authorized extension route to load the details. From a recommendation, offer the draft request and, where an assistant integration can accept it, open that assistant with the request. Verify that ordinary badge clicks retain their current behavior and that a missing report or unavailable assistant leaves the finding readable. |
+| **Relationship detail panels.** The existing `detail-panel` receives node selections. The first release uses the `designer-tab`, which receives both node and relationship selections. | Add opt-in relationship selection for detail panels. Pass the selected relationship ID using the existing selection context. Verify that changing the relationship refreshes its findings and that panels which only handle nodes keep their current behavior. |
+
+The details view and any assistant handoff must use the same report and authorization checks as the compliance tab. The assistant drafts a control for the architect to review.
+
+[Hub decorator views](https://calm.finos.org/calm-hub/calm-hub-decorator-views/) · [Hub extension selection context](../../wt/4017-compliance-manager/docs/docs/calm-hub/extension-points.md#context)
