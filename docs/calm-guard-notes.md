@@ -1,5 +1,7 @@
 # CALM Guard Notes for Reference Only
 
+DO NOT USE ANY INFORMATION IN THIS DOCUMENT FOR DESIGN OR IMPLEMENTATION PURPOSES.  INFORMATION IN THIS DOCUMENT IS ONLY FOR ARCHIVE PURPOSES.
+
 
 example skill CCC: https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/skills/FINOS-CCC.md
 
