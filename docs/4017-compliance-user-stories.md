@@ -69,8 +69,8 @@ As a CI engineer, I want to run the Hub mapping through CLI or MCP, so that an e
 
 As an architect, I want to use my existing AI assistant to propose a CALM control for a gap, so that I can review it before changing the architecture.
 
-- Given a mapping result, the `calm-ai` compliance tool guides my assistant to the requirement, rule-set version, and affected architecture, node, or relationship for the selected gap.
-- The assistant uses the existing control creation tool to draft a CALM control for the appropriate scope, with a `requirement-url` that the mapping rule recognizes. The proposal explains which gap it addresses and leaves application of the change to the user.
+- From a recommended control in the badge details, I can request a draft from the available CALM AI Assistant. The extension passes the selected threat, affected element, framework requirement, rule-set version, and control definition guidance to the assistant.
+- The assistant uses the existing control creation tool to draft a CALM control at the recommended scope, with a `requirement-url` that the mapping rule recognizes. The draft includes the recommended configuration and identifies any evidence I still need to supply. I review the draft and decide whether to apply it.
 - When I start from a threat finding with a mapped gap, the proposal identifies the threat and the requirement it addresses. If the threat has no framework mapping, the assistant identifies the missing link for review.
 - I can run the mapping and review its results with AI disabled. I use my own assistant when I want a proposal.
 
@@ -89,7 +89,8 @@ As a security reviewer, I want the analysis to start from the recorded threats a
 
 As an architect, I want to see threat badges on affected nodes and relationships, so that I can find where a threat applies while reviewing the architecture.
 
-- The Diagram legend has a **Threat findings** overlay that I can turn on or off independently of **Control evaluations**. An identified threat adds an amber badge to each node or relationship named by that threat. Opening a badge lists the findings for that element. Badge colour reflects the threat status mapping, and the report shows control evaluation outcomes separately.
+- The Diagram legend has a **Threat findings** overlay that I can turn on or off independently of **Control evaluations**. An identified threat adds an amber badge to each node or relationship named by that threat. Badge colour reflects the threat status mapping, and the report shows control evaluation outcomes separately.
+- Clicking a badge opens the findings for that element. For each mapped requirement in the selected framework, the details show its ID and name, a short summary of how the recommended control mitigates the threat, where the CALM control belongs, and what configuration or evidence to provide. This guidance is available when the architecture has no matching control. If a threat has no mapping in the selected framework, the details say so.
 - For the Submit Payment sample, the **Mobile App → API Gateway** relationship shows access token replay, payment tampering in transit, and payment endpoint flooding. The **API Gateway** node shows replay and flooding. The **Payments DB** node shows card data exposure from storage. These findings appear even when the architecture declares no controls.
 - Findings appear on the evaluated architecture version when I reopen it. A retry does not duplicate findings. After a successful reassessment, resolved or removed threats clear their previous badges where no other active findings remain. The report indicates when publication is incomplete.
 
