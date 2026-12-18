@@ -2,7 +2,7 @@
 
 Build `calm-hub-extensions/compliance` as a stateful HTTP sidecar for one CALM Hub. The designer, CLI, and MCP share a deterministic mapper and durable reports. Hub stores and displays control evaluations through its existing decorator API and overlay. Story 7 uses the user's assistant through `calm-ai`.
 
-This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md#integration-with-calm-hub) and [Compliance extension components](4017-proposed-design.md#compliance-extension-components) sections and covers all seven [user stories](4017-compliance-user-stories.md). Execute the phases in order and use each checkpoint to review the working increment before continuing.
+This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md#integration-with-calm-hub) and [Compliance extension components](4017-proposed-design.md#compliance-extension-components) sections and covers the original seven user stories across the [Architect stories](4017-compliance-user-stories.md) and [stories for other personas](4017-compliance-user-stories-other-personas.md). Execute the phases in order and use each checkpoint to review the working increment before continuing.
 
 ## Phase 0 — Agree on the MVP and fixtures
 

@@ -1,6 +1,6 @@
 # Issue #4017 gaps to address
 
-Review of the [proposed implementation plan](4017-compliance-plan.md), [user stories](4017-compliance-user-stories.md), and the top-level [Integration with CALM Hub](4017-proposed-design.md#integration-with-calm-hub) and [Compliance extension components](4017-proposed-design.md#compliance-extension-components) design sections. The review used the FINOS CALM skill and the local Hub references. The recommendations below are pending approval.
+Review of the [proposed implementation plan](4017-compliance-plan.md), [Architect stories](4017-compliance-user-stories.md), [stories for other personas](4017-compliance-user-stories-other-personas.md), and the top-level [Integration with CALM Hub](4017-proposed-design.md#integration-with-calm-hub) and [Compliance extension components](4017-proposed-design.md#compliance-extension-components) design sections. The review used the FINOS CALM skill and the local Hub references. The recommendations below are pending approval.
 
 ## Resolve before implementation
 
@@ -12,7 +12,7 @@ Story 2 specifies URL and scope matching. The design and Phase 1 also evaluate d
 
 **Verify** — Add fixtures for inline, missing, and external configuration. Check that coverage and evaluation outcomes remain distinguishable in the report and decorators.
 
-[Story 2](4017-compliance-user-stories.md#2-reproduce-and-explain-a-mapping-result) · [Phase 1](4017-compliance-plan.md#phase-1--build-the-deterministic-mapper-story-2) · [CALM control guide](../../../.agents/skills/calm/calm-prompts/control-creation.md)
+[Story 2](4017-compliance-user-stories-other-personas.md#2-reproduce-and-explain-a-mapping-result) · [Phase 1](4017-compliance-plan.md#phase-1--build-the-deterministic-mapper-story-2) · [CALM control guide](../../../.agents/skills/calm/calm-prompts/control-creation.md)
 
 ### 2. Make an exact historical report retrievable
 

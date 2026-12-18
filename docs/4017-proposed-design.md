@@ -2,7 +2,7 @@
 
 Build `calm-hub-extensions/compliance` as a stateful sidecar for one CALM Hub. The designer, CLI, and MCP use the same deterministic mapper and saved report. For the MVP, ship a reviewed subset of one pinned FINOS Common Cloud Controls (CCC) catalog release. The report shows coverage by requirement. The built-in diagram badges show the outcome of checks on declared CALM configuration.
 
-[Issue #4017](https://github.com/finos/architecture-as-code/issues/4017) · [User stories](4017-compliance-user-stories.md) · [FINOS CCC catalog releases](https://ccc.finos.org/ecosystems/github-releases/)
+[Issue #4017](https://github.com/finos/architecture-as-code/issues/4017) · [Architect stories](4017-compliance-user-stories.md) · [Stories for other personas](4017-compliance-user-stories-other-personas.md) · [FINOS CCC catalog releases](https://ccc.finos.org/ecosystems/github-releases/)
 
 ## Integration with CALM Hub
 
