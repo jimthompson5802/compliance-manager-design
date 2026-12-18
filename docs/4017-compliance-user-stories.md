@@ -4,7 +4,7 @@ These draft stories carry CALMGuard’s control mapping, gap review, and remedia
 
 [User stories for compliance reviewers, platform engineers, CI engineers, and security reviewers](4017-compliance-user-stories-other-personas.md)
 
-## 1. Run the mapping for an architecture version
+## US-01 Run the mapping for an architecture version
 
 As an architect, I want to run compliance analysis from a threat-model assessment for the architecture version I am reviewing, so that I can check the controls that address the assessed threats before a design review.
 
@@ -16,9 +16,9 @@ As an architect, I want to run compliance analysis from a threat-model assessmen
 
 [CALMGuard Analyze button](../calm-guard/src/components/dashboard/analyze-button.tsx)
 
-See [threat-model validation](4017-compliance-user-stories-other-personas.md#8-review-a-threat-model-against-the-framework) and [mapping rules and reproducibility](4017-compliance-user-stories-other-personas.md#2-reproduce-and-explain-a-mapping-result).
+See [threat-model validation](4017-compliance-user-stories-other-personas.md#us-40-review-a-threat-model-against-the-framework) and [mapping rules and reproducibility](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result).
 
-## 3. Review framework coverage in the designer
+## US-02 Review framework coverage in the designer
 
 As an architect, I want to review coverage by threat for the architecture version on screen, so that I can see which threats need controls and which still need a requirement mapping.
 
@@ -28,7 +28,7 @@ As an architect, I want to review coverage by threat for the architecture versio
 
 [CALMGuard control matrix](../calm-guard/src/components/dashboard/control-matrix.tsx)
 
-## 4. Inspect requirements for a node or relationship
+## US-03 Inspect requirements for a node or relationship
 
 As an architect, I want to see the requirements and gaps for a selected node or relationship, so that I know where a missing control belongs.
 
@@ -38,7 +38,7 @@ As an architect, I want to see the requirements and gaps for a selected node or 
 
 The proposed `detail-panel` needs relationship selection support in Hub. The current panel passes node selections only. The `designer-tab` already receives either element type and can show relationship results if the MVP needs an interim view. [CALMGuard architecture graph](../calm-guard/src/components/graph/architecture-graph.tsx) · [Hub extension points](../docs/docs/calm-hub/extension-points.md)
 
-## 7. Ask my assistant to draft a missing control
+## US-04 Ask my assistant to draft a missing control
 
 As an architect, I want to use my existing AI assistant to propose a CALM control for a gap, so that I can review it before changing the architecture.
 
@@ -49,7 +49,7 @@ As an architect, I want to use my existing AI assistant to propose a CALM contro
 
 [CALMGuard remediator](../calm-guard/src/lib/agents/calm-remediator.ts) · [CALM control creation tool](../calm-ai/tools/control-creation.md)
 
-## 9. See threat findings on the architecture diagram
+## US-05 See threat findings on the architecture diagram
 
 As an architect, I want to see threat badges on affected nodes and relationships, so that I can find where a threat applies while reviewing the architecture.
 
@@ -62,4 +62,4 @@ The extension manifest defines the overlay. The analysis publishes one derived d
 
 [Hub decorator views](https://calm.finos.org/calm-hub/calm-hub-decorator-views/)
 
-See [how control evaluation results are stored](4017-compliance-user-stories-other-personas.md#5-store-control-results-for-the-diagram-and-other-tools).
+See [how control evaluation results are stored](4017-compliance-user-stories-other-personas.md#us-20-store-control-results-for-the-diagram-and-other-tools).

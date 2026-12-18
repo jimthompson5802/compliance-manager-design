@@ -6,13 +6,13 @@ Review of the [proposed implementation plan](4017-compliance-plan.md), [Architec
 
 ### 1. Define what a control configuration check reads
 
-Story 2 specifies URL and scope matching. The design and Phase 1 also evaluate declared configuration. CALM controls can declare inline `config` or reference `config-url`. If external configuration changes at the same URL, identical architecture and rule-set digests can yield different outcomes.
+[Other personas US-10](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result) specifies URL and scope matching. The design and Phase 1 also evaluate declared configuration. CALM controls can declare inline `config` or reference `config-url`. If external configuration changes at the same URL, identical architecture and rule-set digests can yield different outcomes.
 
-**Recommendation** — Evaluate inline configuration for the MVP and explicitly report external-only configuration as unevaluated. Agree on how that outcome maps to the decorator Standard. If external configuration is required at launch, retain the resolved content and digest as reproduction inputs. Make the distinction between coverage and configuration evaluation explicit in stories 2, 3, and 5.
+**Recommendation** — Evaluate inline configuration for the MVP and explicitly report external-only configuration as unevaluated. Agree on how that outcome maps to the decorator Standard. If external configuration is required at launch, retain the resolved content and digest as reproduction inputs. Make the distinction between coverage and configuration evaluation explicit in [Other personas US-10](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result), [Architect US-02](4017-compliance-user-stories.md#us-02-review-framework-coverage-in-the-designer), and [Other personas US-20](4017-compliance-user-stories-other-personas.md#us-20-store-control-results-for-the-diagram-and-other-tools).
 
 **Verify** — Add fixtures for inline, missing, and external configuration. Check that coverage and evaluation outcomes remain distinguishable in the report and decorators.
 
-[Story 2](4017-compliance-user-stories-other-personas.md#2-reproduce-and-explain-a-mapping-result) · [Phase 1](4017-compliance-plan.md#phase-1--build-the-deterministic-mapper-story-2) · [CALM control guide](../../../.agents/skills/calm/calm-prompts/control-creation.md)
+[Other personas US-10](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result) · [Phase 1](4017-compliance-plan.md#phase-1--build-the-deterministic-mapper) · [CALM control guide](../../../.agents/skills/calm/calm-prompts/control-creation.md)
 
 ### 2. Make an exact historical report retrievable
 
@@ -22,7 +22,7 @@ Phase 3 retains rule-set versions and input digests. The lookup and command task
 
 **Verify** — Retrieve both reports after updating a rule set. Change content under the same architecture version and check that the designer marks the earlier report as stale.
 
-[Phase 3](4017-compliance-plan.md#phase-3--save-reports-and-publish-decorators-story-5) · [Phase 5](4017-compliance-plan.md#phase-5--expose-cli-and-mcp-commands-story-6) · [Phase 6](4017-compliance-plan.md#phase-6--draft-a-control-with-calm-ai-story-7)
+[Phase 3](4017-compliance-plan.md#phase-3--save-reports-and-publish-decorators) · [Phase 5](4017-compliance-plan.md#phase-5--expose-cli-and-mcp-commands) · [Phase 6](4017-compliance-plan.md#phase-6--draft-a-control-with-calm-ai)
 
 ### 3. Define how reruns replace diagram results
 
@@ -32,7 +32,7 @@ Phase 3 covers retrying partial publication. It leaves open what happens when a 
 
 **Verify** — Rerun after removing an element from scope and confirm its old badge clears. Add a fixture with overlapping control keys and check the report and diagram results.
 
-[Phase 3](4017-compliance-plan.md#phase-3--save-reports-and-publish-decorators-story-5) · [Hub overlay implementation](../wt/4017-compliance-manager/calm-hub-ui/src/visualizer/overlay/overlayEngine.ts#L111)
+[Phase 3](4017-compliance-plan.md#phase-3--save-reports-and-publish-decorators) · [Hub overlay implementation](../wt/4017-compliance-manager/calm-hub-ui/src/visualizer/overlay/overlayEngine.ts#L111)
 
 ### 4. Specify authorization for saved reports
 
@@ -42,7 +42,7 @@ Phase 2 explicitly checks access to the exact architecture version for a run. Re
 
 **Verify** — Test cross-namespace lookup, access revocation after a run, and a caller with write scope but without the required read access.
 
-[Phase 2](4017-compliance-plan.md#phase-2--install-the-sidecar-and-enforce-caller-access-story-1) · [Hub extension access](../wt/4017-compliance-manager/docs/docs/calm-hub/extension-access.md#what-hub-checks)
+[Phase 2](4017-compliance-plan.md#phase-2--install-the-sidecar-and-enforce-caller-access) · [Hub extension access](../wt/4017-compliance-manager/docs/docs/calm-hub/extension-access.md#what-hub-checks)
 
 ## Tighten acceptance criteria
 
@@ -64,17 +64,17 @@ The plan measures performance in Phase 7, after the run flow is established. Hub
 
 **Verify** — Exercise the selected run flow at the deployment limits. Check that retry resumes the existing run, response sizes remain within limits, and the designer exposes failure or incomplete publication.
 
-[Phases 3–5](4017-compliance-plan.md#phase-3--save-reports-and-publish-decorators-story-5) · [Hub proxy limits](../wt/4017-compliance-manager/docs/docs/calm-hub/index.md#extensions) · [Inspector action behavior](../wt/4017-compliance-manager/docs/docs/calm-hub/extension-points.md#action)
+[Phases 3–5](4017-compliance-plan.md#phase-3--save-reports-and-publish-decorators) · [Hub proxy limits](../wt/4017-compliance-manager/docs/docs/calm-hub/index.md#extensions) · [Inspector action behavior](../wt/4017-compliance-manager/docs/docs/calm-hub/extension-points.md#action)
 
 ## Scope decisions for approval
 
 ### 7. Align framework selection, relationship inspection, and chat with the MVP
 
-Story 1 says “chosen supported framework version.” The plan ships a pinned release and makes the picker conditional. Story 4 allows the designer tab as an interim view, while the plan calls for a Hub detail-panel change before release. The later “Revised compliance extension design with Hub chat” adds a Hub chat handler. The cited integration and components use the external `calm-ai` workflow.
+[Architect US-01](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version) says “chosen supported framework version.” The plan ships a pinned release and makes the picker conditional. [Architect US-03](4017-compliance-user-stories.md#us-03-inspect-requirements-for-a-node-or-relationship) allows the designer tab as an interim view, while the plan calls for a Hub detail-panel change before release. The later “Revised compliance extension design with Hub chat” adds a Hub chat handler. The cited integration and components use the external `calm-ai` workflow.
 
-**Recommendation** — Use a visibly labeled pinned CCC release, node and relationship inspection in the designer tab for the MVP, and the external `calm-ai` workflow for story 7. Decide whether opt-in relationship support in `detail-panel` is a release requirement or a follow-up. If this baseline is approved, mark the later Hub chat design as follow-up scope and align stories 1 and 4 with the agreed release behavior.
+**Recommendation** — Use a visibly labeled pinned CCC release, node and relationship inspection in the designer tab for the MVP, and the external `calm-ai` workflow for [Architect US-04](4017-compliance-user-stories.md#us-04-ask-my-assistant-to-draft-a-missing-control). Decide whether opt-in relationship support in `detail-panel` is a release requirement or a follow-up. If this baseline is approved, mark the later Hub chat design as follow-up scope and align [Architect US-01](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version) and [Architect US-03](4017-compliance-user-stories.md#us-03-inspect-requirements-for-a-node-or-relationship) with the agreed release behavior.
 
-[Story 1](4017-compliance-user-stories.md#1-run-the-mapping-for-an-architecture-version) · [Story 4](4017-compliance-user-stories.md#4-inspect-requirements-for-a-node-or-relationship) · [Phase 4](4017-compliance-plan.md#phase-4--wire-the-designer-workflow-stories-1-3-and-4) · [Hub chat design](4017-proposed-design.md#revised-compliance-extension-design-with-hub-chat)
+[Architect US-01](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version) · [Architect US-03](4017-compliance-user-stories.md#us-03-inspect-requirements-for-a-node-or-relationship) · [Phase 4](4017-compliance-plan.md#phase-4--wire-the-designer-workflow) · [Hub chat design](4017-proposed-design.md#revised-compliance-extension-design-with-hub-chat)
 
 ## Decision log
 

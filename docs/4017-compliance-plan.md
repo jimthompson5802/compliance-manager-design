@@ -1,6 +1,6 @@
 # Proposed implementation plan for #4017
 
-Build `calm-hub-extensions/compliance` as a stateful HTTP sidecar for one CALM Hub. The designer, CLI, and MCP share a deterministic mapper and durable reports. Hub stores and displays control evaluations through its existing decorator API and overlay. Story 7 uses the user's assistant through `calm-ai`.
+Build `calm-hub-extensions/compliance` as a stateful HTTP sidecar for one CALM Hub. The designer, CLI, and MCP share a deterministic mapper and durable reports. Hub stores and displays control evaluations through its existing decorator API and overlay. [Architect US-04](4017-compliance-user-stories.md#us-04-ask-my-assistant-to-draft-a-missing-control) uses the user's assistant through `calm-ai`.
 
 This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md#integration-with-calm-hub) and [Compliance extension components](4017-proposed-design.md#compliance-extension-components) sections and covers the original seven user stories across the [Architect stories](4017-compliance-user-stories.md) and [stories for other personas](4017-compliance-user-stories-other-personas.md). Execute the phases in order and use each checkpoint to review the working increment before continuing.
 
@@ -12,7 +12,9 @@ This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md
 
 **Verify before implementation** — Review the agreed scope, named owners, pinned catalog and rule-set identifiers, and the expected result for each fixture element.
 
-## Phase 1 — Build the deterministic mapper (story 2)
+## Phase 1 — Build the deterministic mapper
+
+[Other personas US-10](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result)
 
 1. Define and validate the immutable rule-set file format. Include framework release, rule-set version, requirement ID and name, rule ID, applicability predicates, accepted `requirement-url` values, permitted control scopes, and declared configuration checks. Package the reviewed initial rules.
 2. Implement a pure mapper over the exact CALM document and selected rule set. Evaluate applicability at architecture, node, and relationship scope using the rule's node type, relationship type, protocol, and metadata data-classification predicates. Match controls by accepted URL and allowed scope. Allow architecture-level controls to cover elements only where the rule permits it. Read the matched requirement entry’s inline `config` with the checks packaged in the rule set. Use `requirement-url` for matching, without fetching it, and record `config-url` without resolving it.
@@ -20,7 +22,9 @@ This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md
 
 **Verify the mapper** — Run the fixtures twice with AI disabled and compare statuses, ordering, controls, evidence, and gaps. Review automated coverage for matching and missing controls, scope and URL matching, and both sides of every applicability trigger in the shipped rules. Verify passing and failing inline values, missing inline evidence, and external-only configuration. Re-run the external-only fixture after changing the content at its URL and verify identical findings and zero URL fetches by the mapper. For CALM 1.2, verify model validation rejects requirement entries with both configuration forms or neither.
 
-## Phase 2 — Install the sidecar and enforce caller access (story 1)
+## Phase 2 — Install the sidecar and enforce caller access
+
+[Architect US-01](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version)
 
 1. Scaffold the sidecar and register a minimal `compliance/extension.json` with `hubApi: 0`. Install it at Hub startup using the tutorial's extension directory, backend URL, signing keys, and JWKS setup. Prove a namespaced route through the Hub proxy before wiring in the mapper.
 2. Verify signed Hub assertions on every route using Hub's JWKS. Bind the assertion to the configured Hub and extension, route and scope, namespace, request method, path, query, and body. Enforce token lifetime and single use of the request ID.
@@ -29,7 +33,9 @@ This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md
 
 **Verify the integration boundary** — Restart Hub and confirm it discovers `compliance`. Run against an explicit fixture version via the proxy. Confirm read-only and denied callers cannot run it and that rejected requests produce no report or decorator. Check rejection of invalid assertions, the extension audit entry for a run, and configured request limits.
 
-## Phase 3 — Save reports and publish decorators (story 5)
+## Phase 3 — Save reports and publish decorators
+
+[Other personas US-20](4017-compliance-user-stories-other-personas.md#us-20-store-control-results-for-the-diagram-and-other-tools)
 
 1. Persist mapping reports, reproduction inputs and digests, and publication progress in durable sidecar storage. Key lookups by namespace, architecture ID, exact version, and framework release, retaining the rule-set version and input digest for reproducibility. Detect a stale report when the stored digest differs from the current content for that version.
 2. Configure Hub to reserve `control-evaluation` for the designated writer principal with `calm.decorators.reserved."control-evaluation".writers`. Convert each matched control with an applicable configuration check into a decorator that validates against the existing Standard. Publish `met` for passing checks and `not-met` with a finding for failed checks, insufficient evidence, or external-only configuration. For external-only configuration, explain that the check could not run because the configuration was external. Use Hub's canonical version target, identify the control and requirement URL, include applicable node or relationship IDs where relevant, and include findings for failed checks. Keep unmatched requirements in the report.
@@ -37,7 +43,9 @@ This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md
 
 **Verify persistence and recovery** — Interrupt publication after one accepted write, restart the sidecar, and retry. Confirm it resumes without duplicate current decorators. Reopen the architecture version, retrieve the decorators as an authorized reader, and confirm the built-in overlay shows pass and fail badges on the expected elements. Verify the Standard accepts the stored decorators, the external-only case retains its unevaluated reason in the report and its finding in Hub, and Hub rejects writes from another principal.
 
-## Phase 4 — Wire the designer workflow (stories 1, 3, and 4)
+## Phase 4 — Wire the designer workflow
+
+[Architect US-01](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version) · [Architect US-02](4017-compliance-user-stories.md#us-02-review-framework-coverage-in-the-designer) · [Architect US-03](4017-compliance-user-stories.md#us-03-inspect-requirements-for-a-node-or-relationship)
 
 1. Add a **Run compliance mapping** inspector action for the pinned release. Submit the exact version on screen to the shared run route. Use Hub's action status and successful-write refresh. If framework selection enters the agreed scope, add a resource-targeted form on its own route and call the same service.
 2. Render the **Compliance** designer tab using Hub blocks. Show the framework release and rule-set version, coverage counts, and a filterable requirement table with ID, name, status, and matching controls. Display configuration outcomes beside coverage, including insufficient evidence and unevaluated external configuration. Show the correct state for no run, failure, incomplete publication, stale results, and a completed report with zero gaps. Make incomplete publication visible on reopening or refreshing the report, since Hub refreshes the inspector automatically only after successful writes.
@@ -46,14 +54,18 @@ This plan uses the top-level [Integration with CALM Hub](4017-proposed-design.md
 
 **Verify in the browser** — Run the sample from the designer, check the coverage table and badges, select different nodes and relationships, and switch to the unevaluated version. Reopen the evaluated version to see its saved report. Exercise a failed run and a successful run with zero gaps and confirm the UI distinguishes them.
 
-## Phase 5 — Expose CLI and MCP commands (story 6)
+## Phase 5 — Expose CLI and MCP commands
+
+[Other personas US-30](4017-compliance-user-stories-other-personas.md#us-30-run-the-same-mapping-through-cli-and-mcp)
 
 1. Publish `run-mapping` and `get-mapping` in the manifest with Hub-compatible input and output schemas. Bind commands to the same run and report logic used by the designer. Require explicit architecture, version, and framework release. Return structured report data and page reads if needed to stay within Hub's response limit.
 2. Check discovery and dispatch through `calm hub ext compliance <command>` and `ext_compliance_run-mapping` and `ext_compliance_get-mapping` with MCP enabled. Confirm both interfaces return clear errors for unsupported releases and inaccessible architecture versions.
 
 **Verify cross-interface parity** — Run from the designer and retrieve that saved result from CLI and MCP. Run the same inputs through each command surface and compare requirement statuses, control references, and gaps for the same rule-set version.
 
-## Phase 6 — Draft a control with calm-ai (story 7)
+## Phase 6 — Draft a control with calm-ai
+
+[Architect US-04](4017-compliance-user-stories.md#us-04-ask-my-assistant-to-draft-a-missing-control)
 
 1. Add a `calm-ai` prompt that reads a selected gap through the Hub MCP report tool and supplies the requirement, rule-set version, affected architecture or element, and an accepted requirement URL.
 2. Reuse the existing control-creation tool to draft and validate a control at the correct scope. Explain which gap it addresses and leave application of the change to the user.

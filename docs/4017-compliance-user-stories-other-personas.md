@@ -2,7 +2,7 @@
 
 These stories cover compliance reviewers, platform engineers, CI engineers, and security reviewers. They describe the mapping, reporting, and integration that support the [architect’s workflow](4017-compliance-user-stories.md).
 
-## 2. Reproduce and explain a mapping result
+## US-10 Reproduce and explain a mapping result
 
 As a compliance reviewer, I want to trace each result to a versioned rule, so that I can reproduce it and verify why a requirement applies.
 
@@ -13,7 +13,7 @@ As a compliance reviewer, I want to trace each result to a versioned rule, so th
 
 [CALMGuard compliance mapper](../calm-guard/src/lib/agents/compliance-mapper.ts) · [CALMGuard deterministic pre-check](../calm-guard/src/lib/learning/pre-check.ts)
 
-## 5. Store control results for the diagram and other tools
+## US-20 Store control results for the diagram and other tools
 
 As a platform engineer, I want control evaluations saved with the architecture version, so that reviewers can see them on the diagram and other tools can retrieve them.
 
@@ -23,7 +23,7 @@ As a platform engineer, I want control evaluations saved with the architecture v
 
 [CALMGuard control results](../calm-guard/src/lib/agents/compliance-mapper.ts) · [Hub control evaluations](../docs/docs/working-with-calm/calm-hub.md#control-evaluations) · [Hub decorator writer settings](../docs/docs/calm-hub/mcp-and-api.md)
 
-## 6. Run the same mapping through CLI and MCP
+## US-30 Run the same mapping through CLI and MCP
 
 As a CI engineer, I want to run the Hub mapping through CLI or MCP, so that an existing review job can consume the results.
 
@@ -33,7 +33,7 @@ As a CI engineer, I want to run the Hub mapping through CLI or MCP, so that an e
 
 [Issue #4017 extension commands](https://github.com/finos/architecture-as-code/issues/4017) · [Hub extension points](../docs/docs/calm-hub/extension-points.md)
 
-## 8. Review a threat model against the framework
+## US-40 Review a threat model against the framework
 
 As a security reviewer, I want the analysis to start from the recorded threats and affected elements, so that I can see which controls address each threat in the assessed flow.
 
