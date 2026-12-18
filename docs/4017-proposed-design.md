@@ -67,7 +67,7 @@ flowchart TB
 
 ## Decorator storage and validation
 
-Use a writable CALM Hub deployment for compliance decorators. Store publication progress in a separate compact decorator on the same version so retries can update progress without copying the full report. The extension validates its compliance decorator payloads for the MVP. Use distinct decorator types for reports and publication progress so the **Threat findings** overlay matches only threat findings.
+Use a writable CALM Hub deployment. Reserve the `compliance-threat-finding` type in Hub configuration for the Compliance Manager service principal. Give that principal namespace write access where it publishes. The extension validates the payloads it writes. Use separate types for reports and publication progress. This decision reserves only the threat-finding type. Keep progress in a compact decorator on the same version so retries can update it without copying the report.
 
 Verify that representative reports fit Hub’s 1 MiB per-decorator limit and that Hub’s decorator read permissions suit the report contents. If the extension moves beyond the MVP, consider adding the compliance schemas to CALM Hub so it can enforce schema validation on writes from any client.
 
@@ -77,7 +77,9 @@ Verify that representative reports fit Hub’s 1 MiB per-decorator limit and tha
 
 Publish one derived decorator per threat. Target the exact architecture version, reference the source assessment and threat, and copy that threat’s affected CALM IDs into the top-level `applies-to`. Publish findings even when the architecture has no declared controls or the framework has no mapping for a threat.
 
-Publish shared findings from the single assessment for each architecture version. Reopening a report is read-only. When an authorized rerun publishes updated findings, reconcile the version’s existing threat decorators with the new set. Keep publication progress in its own Hub decorator and reference the report. Serialize publication per version, use stable threat identities, and reconcile writes already accepted by Hub before retrying. Update changed `applies-to` lists and retire stale findings so removed threats or affected IDs clear from the diagram. Mark the referenced report as published only after Hub has accepted all intended changes.
+Publish shared findings from the single assessment for each architecture version. Reopening a report is read-only. When an authorized rerun publishes updated findings, reconcile by stable threat identity and exact architecture version. Keep one current record per threat. Use the current Hub record ID to update a changed finding and skip unchanged findings. For a retained threat, replace `applies-to` with its current IDs. For a resolved or removed threat, update its status to `retired`, which the view hides. Hub gives a reserved update a new record ID, retains the prior revision, and supplies only the current revision to the diagram. Routine retirement uses namespace write access. Permanent deletion requires `global_admin`.
+
+Keep publication progress in its own Hub decorator and reference the report. Serialize publication per version and reconcile writes Hub already accepted before retrying. Mark the referenced report as published only after confirming all intended changes.
 
 Use Hub’s existing decorator view and refresh behavior. The diagram reflects accepted writes and can show partial findings during publication or after an interruption. The Compliance tab uses the progress record and its report reference to show **Publishing findings**, **Publication incomplete**, or **Published** for that report. The first two states warn that the diagram may show partial results. After publication completes, the next diagram refresh shows the complete set.
 
