@@ -65,6 +65,13 @@ flowchart TB
 
 ## Decorator storage and validation
 
+Both extension-owned decorator types target the exact architecture version in Hub.
+
+| Decorator type | Purpose | Contents |
+|---|---|---|
+| `compliance-threat-finding` | One current diagram finding per threat on that version. | The top-level `applies-to` lists the node and relationship IDs named by the threat. The payload identifies the source STRIDE assessment and threat and includes the threat label and finding status. The overlay shows `identified` findings in amber and hides `retired` findings. |
+| `compliance-report` | One saved mapping result per run. The Compliance tab reads it, and publication recovery uses it to resume the run. | The payload contains the run ID, source assessment ID and revision, flow, pinned CCC release, mapper and rule-set versions, and input digests. Findings are grouped by threat and include its label and affected CALM IDs. For each affected element, the report records missing framework mappings or the requirement ID and name, applied rule and matched architecture signals, coverage outcome, and any matching CALM controls. An **Undetermined** result names the missing architecture field. |
+
 Use a writable CALM Hub deployment. Reserve `compliance-threat-finding` and `compliance-report` in Hub configuration for the Compliance Manager service principal. Give the principal namespace write access where it publishes. The extension validates the payloads it writes. Save each report once per run and leave it unchanged. Keep publication progress in a separate, unreserved decorator so updates keep the same Hub ID and do not create a revision. Use existing Hub configuration and APIs for the MVP.
 
 Require Hub-owned `createdBy` and `updatedBy` to match the configured service principal before using a report or progress record. This also applies to reports created before the reservation. Reject records with missing writer metadata as unverified. Ignore progress created by another principal. If Hub identifies progress as service-created and another principal updated it, show a recovery error for the affected version. Block resume and new runs for that version while the affected progress is unresolved. A namespace writer can still disrupt recovery by altering unreserved progress. Writer checks detect changes to records the sidecar can still identify.
