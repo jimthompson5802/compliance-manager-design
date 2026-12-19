@@ -76,7 +76,11 @@ Use the [approved design](4017-proposed-design.md) and [architect stories](4017-
 1. Provide a draft request the architect can copy into their existing assistant. Include the threat, CALM element, framework requirement, rule-set version, scope, accepted requirement URL, and configuration or evidence guidance. Include the context needed to identify a missing framework link for an unmapped threat.
 2. Direct the assistant to the existing control creation tool. The architect reviews the draft before applying it.
 
-**Verify assistant handoff** — Copy a fixture request into an assistant and check that the draft targets the correct scope and requirement URL. Apply it to a test version and rerun mapping. Confirm that mapping and review also work with AI disabled.
+**Verify assistant handoff**
+
+- Automate checks on the generated request for a mapped gap and an unmapped threat. Check the selected threat and CALM element in both requests. For the mapped gap, check the framework requirement, rule-set version, recommended scope, accepted `requirement-url`, and configuration or evidence guidance. For the unmapped threat, check that the request identifies the missing link and asks for review.
+- Run both cases manually with one coding assistant configured through `calm init-ai`. For the mapped gap, use a fixture with complete inline evidence. Copy the request from the Compliance tab into the assistant. Verify that the draft targets the recommended scope and uses the accepted `requirement-url`. Review and apply the draft to the test version. With AI disabled, rerun mapping and review the results. Verify that the same threat, requirement, and element move from **Gap** to **Mapped**, that the report references the new control, and that the fixture's configuration checks pass.
+- Copy the unmapped threat request into the same assistant. Verify that the response identifies the missing framework link and flags it for review. If it suggests a candidate requirement, verify that it labels the candidate as a proposal and avoids presenting any rule or `requirement-url` as accepted for that threat.
 
 ## Phase 6 — Verify packaging and release readiness
 
