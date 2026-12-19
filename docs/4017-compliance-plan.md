@@ -32,6 +32,19 @@ See the [design](4017-proposed-design.md) and [architect stories](4017-complianc
 2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the Hub control requirement schemas with the CCC IDs they declare. Evaluate each threat only against the elements it names. **Declared** means a matching control exists. The mapper does not check configuration values.
 3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, matched signals, and matched schema URLs. Change the mapper version when behaviour changes.
 
+**Mapping chain.** The rule set builds on three fixture files. Each assessed threat goes through three steps:
+
+| Step | Maps | Source |
+|---|---|---|
+| 1 | A threat's STRIDE category to candidate CCC threats | `fixtures/threat-model/stride-to-ccc.yaml` |
+| 2 | A CCC threat to its control objectives | `fixtures/mappings/finos-ccc-threat-control-objectives-v2026.11.json` |
+| 3 | A control objective to CCC requirement IDs, with scope, applicability conditions and guidance | `fixtures/ccc-rules/4017-ccc-alternative-mapping-rules.yaml` |
+
+Two gaps need work in this phase:
+
+- **Objectives and requirements use different IDs.** Step 2 gives objective IDs such as `CCC.Core.CN02`. Step 3 uses requirement IDs such as `CCC.Core.CN02.AR01`. The mapping file has no requirement IDs. The rule set must say which requirements belong to each objective.
+- **Steps 1 and 2 give many candidates.** For example, one CCC threat links to more than 10 objectives. A reviewer chooses the CCC threats for each assessed threat, and chooses the objectives to keep. The rule set records these choices. The mapper uses only the reviewed subset and never the full catalog.
+
 **Verify the mapper** — Run the fixtures twice with AI disabled. Compare outcomes, evidence and ordering. Cover node and relationship targets and every outcome in phase 0. Verify that an **Undetermined** element stays visible when another element matches.
 
 ## Phase 2 — Thin end-to-end slice
