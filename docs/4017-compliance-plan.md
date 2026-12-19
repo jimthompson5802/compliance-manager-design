@@ -19,8 +19,9 @@ Build and test locally. Do not publish an image.
 1. Get maintainer agreement. Name an implementation owner and a rule-set reviewer. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
 2. Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
 3. Prepare control requirement schemas in Hub that declare CCC requirement IDs in `framework-mappings`. Cover some requirements and leave at least one uncovered. Merge the two current requirement fixture sets into one, and keep it in `fixtures/`. Add a setup script that publishes the schemas to the `demo-common-cloud-controls` domain in Hub. The maintainer runs it. The fixture architectures reference the resulting Hub URLs.
-4. Clean up the CCC fixtures. Keep one CCC mapping file and record its source and release. Fold the alternative rules file into the base rules or drop it. Use a reviewed subset of the catalog.
-5. Cover these cases:
+4. Give each requirement fixture a `name` field with the same text as its `title`, because the CALM control requirement meta schema requires `name`. Hub does not check this. Validate each fixture with the CLI to confirm that it passes.
+5. Clean up the CCC fixtures. Keep one CCC mapping file and record its source and release. Fold the alternative rules file into the base rules or drop it. Use a reviewed subset of the catalog.
+6. Cover these cases:
    - **Declared:** a control whose schema declares the ID, at a permitted scope.
    - **Reuse existing:** a Hub schema declares the ID but the element does not use it.
    - **Define new:** no Hub schema declares the ID. Then add a schema that declares it and a control that uses it, and rerun without changing the rule set.
@@ -30,16 +31,16 @@ Build and test locally. Do not publish an image.
    - A relationship target.
    - An unrecognized requirement URL and a disallowed scope.
    - Authorized, read-only and denied callers.
-6. Keep one version with no saved report.
-7. Set up the package and tooling:
+7. Keep one version with no saved report.
+8. Set up the package and tooling:
    - Rename the package to `@finos/calm-hub-compliance`. Regenerate the lockfile as `AGENTS.md` requires.
    - Add `eslint.config.mjs` and a `lint` script. Fix lint errors only in code that stays.
    - Add `vitest.config.ts` with an 80% coverage threshold.
    - Check that the workspace is registered for `scripts/calm-schema-compat.mjs`.
 
    Do these later, in phase 2, because they need a running service: tsup, `Dockerfile`, `extension.json`, the build workflow matrix, the Java manifest test case, and the extensions README table row.
-8. Add a local test environment script. It starts MongoDB and Hub in `proxy-auth`, creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
-9. Use the script to settle two open questions: the principal name that `no-auth` gives a write, and whether the audit log records the `Remote-User` value. Reserved writers are named by that principal.
+9. Add a local test environment script. It starts MongoDB and Hub in `proxy-auth`, creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
+10. Use the script to settle two open questions: the principal name that `no-auth` gives a write, and whether the audit log records the `Remote-User` value. Reserved writers are named by that principal.
 
 **Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
 
@@ -96,7 +97,7 @@ Two gaps need work in this phase:
 
 Goal: one happy-path run on Submit Payment, from the designer to badges on the diagram.
 
-1. Before the mapper work depends on it, publish one schema that has `framework-mappings` to the `demo-common-cloud-controls` domain. Confirm that Hub stores it and returns it unchanged. If Hub rejects it, choose another field that Hub accepts.
+1. Publish one schema that has `framework-mappings` to the `demo-common-cloud-controls` domain on a MongoDB-backed Hub, and publish a second version of it. Confirm that Hub stores and returns both unchanged. A test on a standalone Hub (NitriteDB) passed. If MongoDB rejects the field, choose another field that Hub accepts.
 2. Scaffold the sidecar on the `c4` extension. Add `extension.json` with `hubApi: 0`, `main.ts`, `server.ts`, `problem.ts`, `identity.ts` (copied from `c4`), a tsup config, a `Dockerfile` and the extension README. At start-up the sidecar copies its manifest into an export folder that Hub reads, as `c4` does. Install it at Hub startup and prove a namespaced route through the proxy. Settings: the Hub URL and issuer, the export folder, the domain list, and the credentials for Hub writes (the `Remote-User` header locally, a bearer token in production). Test this phase under `proxy-auth`, because step 5 reserves the decorator types.
 3. Verify the signed Hub assertion on every route. This is the security boundary, so it ships in the slice.
 4. Add a **Run compliance analysis** form on the exact version on screen. The run route does these steps:
