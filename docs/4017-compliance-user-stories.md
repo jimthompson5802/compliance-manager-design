@@ -25,7 +25,7 @@ See [threat-model validation](4017-compliance-user-stories-other-personas.md#us-
 As an architect, I want to review coverage by threat for the architecture version on screen, so that I can see which threats need controls and which still need a requirement mapping.
 
 - The compliance `designer-tab` shows the assessment, flow, and framework release. For each threat, it lists the affected elements, linked requirements with IDs and names, and any CALM controls that address those requirements. I can page through the findings. If a page fails to load, I can retry it while the report status stays visible.
-- An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply. If a reviewed mapping needs an architecture field to determine applicability and that field is missing, the tab shows **Undetermined** for the affected element and identifies the missing field. It shows configuration results separately from coverage, including failed checks, insufficient evidence, and unevaluated external configuration.
+- An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply. If a reviewed mapping needs an architecture field to determine applicability and that field is missing, the tab shows **Undetermined** for the affected element and identifies the missing field.
 - The Compliance tab opens the most recently saved report that matches the exact architecture version on screen, its assessment, and the pinned CCC release. If no report matches, it prompts me to run the analysis. I can open the report with read access. Selecting earlier reports is follow-up work.
 
 [CALMGuard control matrix](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/components/dashboard/control-matrix.tsx)
@@ -56,7 +56,7 @@ As an architect, I want to use my existing AI assistant to propose a CALM contro
 
 As an architect, I want to see threat badges on affected nodes and relationships, so that I can find where a threat applies while reviewing the architecture.
 
-- The Diagram legend has a **Threat findings** overlay that I can turn on or off independently of **Control evaluations**. An identified threat adds an amber badge to each node or relationship named by that threat. Badge colour reflects the threat status mapping, and the report shows control evaluation outcomes separately.
+- The Diagram legend has a **Threat findings** overlay that I can turn on or off independently of **Control evaluations**. An identified threat adds an amber badge to each node or relationship named by that threat. Badge colour reflects the threat status mapping.
 - Clicking a badge opens Hub’s list of threat labels and statuses for that element. I can select the element and open the compliance tab to review the version’s CCC report. For each mapped requirement, the tab shows its ID and name, a short summary of how the recommended control mitigates the threat, where the CALM control belongs, and what configuration or evidence to provide. This guidance is available when the architecture has no matching control. If a threat has no mapping in the pinned CCC release, the details say so.
 - For the Submit Payment sample, the **Mobile App → API Gateway** relationship shows access token replay, payment tampering in transit, and payment endpoint flooding. The **API Gateway** node shows replay and flooding. The **Payments DB** node shows card data exposure from storage. These findings appear even when the architecture declares no controls.
 - The diagram shows shared findings for the architecture version. During publication, the diagram can show partial findings, including a mix of old and new findings on a rerun. After publication completes, the next diagram refresh shows the new set. Opening a report leaves the diagram as it is.
@@ -69,5 +69,3 @@ As an architect, I want to see threat badges on affected nodes and relationships
 The extension manifest defines the overlay. The analysis publishes one derived decorator per threat to the evaluated version. It copies that threat’s own affected element IDs into the record’s top-level `applies-to`, so Hub can show each finding on the right node or relationship. The STRIDE assessment remains the source of the threat details.
 
 [Hub decorator views](https://calm.finos.org/calm-hub/calm-hub-decorator-views/)
-
-See [how control evaluation results are stored](4017-compliance-user-stories-other-personas.md#us-20-store-control-results-for-the-diagram-and-other-tools).

@@ -17,7 +17,6 @@ flowchart TB
         Architectures["Architecture version API"]
         Decorators["Decorator API and store"]
         Threats["Threat findings overlay and standard badge details"]
-        Controls["Control evaluations overlay"]
     end
 
     subgraph Compliance["Compliance extension"]
@@ -39,9 +38,8 @@ flowchart TB
     Sidecar -->|Validate and publish threat decorators| Decorators
     Sidecar -->|Pass validated architecture and assessment| Mapper
     Rules --> Mapper
-    Mapper -->|Return findings, coverage, and configuration results| Sidecar
+    Mapper -->|Return findings and coverage| Sidecar
     Decorators -->|Threat decorators for the evaluated version| Threats
-    Decorators -->|Control evaluation decorators| Controls
     Designer -->|Architect copies a draft request| Assistant
 ```
 
@@ -51,8 +49,8 @@ flowchart TB
 |---|---|
 | **`extension.json`** | Declares routes and permission scopes. Registers the resource-targeted run form, the compliance `designer-tab`, and the **Threat findings** decorator view. |
 | **HTTP sidecar** | Verifies signed requests and checks the caller’s access to the architecture version and assessment before using service credentials. Resolves the assessment from the exact version and uses the pinned CCC release. Rejects runs with a missing, wrong-version, or ambiguous assessment. Before mapping, validates the assessment against the CALM STRIDE threat-model decorator standard and checks that its flow and affected node and relationship IDs resolve in the selected version. Validates compliance decorator payloads against extension-owned schemas before writing them through Hub’s decorator API, and returns Hub-rendered blocks for report review. |
-| **Deterministic mapper** | Starts with each threat and the CALM IDs it names. Uses reviewed threat mappings for the pinned CCC release to select candidate requirements for those elements. For each candidate, checks any applicability conditions before matching controls by `requirement-url` and checking declared configuration. Records unmapped threats, requirement gaps, and configuration outcomes separately. |
-| **Versioned framework rules** | Link threats to requirement IDs and names. For each mapping, provide the applicability tests it needs, accepted requirement URLs, configuration checks, and recommended controls. Each rule set identifies its framework, catalog release, and version. The MVP ships rules for one pinned CCC release. |
+| **Deterministic mapper** | Starts with each threat and the CALM IDs it names. Uses reviewed threat mappings for the pinned CCC release to select candidate requirements for those elements. For each candidate, checks any applicability conditions before matching controls by `requirement-url` at a permitted scope. Records unmapped threats and requirement gaps. |
+| **Versioned framework rules** | Link threats to requirement IDs and names. For each mapping, provide the applicability tests it needs, accepted requirement URLs and recommended controls. Each rule set identifies its framework, catalog release, and version. The MVP ships rules for one pinned CCC release. |
 | **Report store** | Saves one `compliance-report` decorator per run on the exact architecture version. Queries Hub by namespace, decorator type, and target. Requires the exact canonical version target in each returned report. Checks Hub writer metadata before matching saved reports to the version’s assessment ID and the pinned CCC release. Returns the most recently saved match by persisted save order, using the report’s Hub decorator ID as a stable tie-breaker. Keeps earlier reports for run recovery and retries. Report selection history is follow-up work. Records the run ID, assessment revision, mapper version, rule-set version, and input digests. Checks caller access and compares the saved assessment revision, input digests, and mapper version with the current ones to identify stale reports. Advance the mapper version when evaluation behavior changes. |
 
 ## Design for US-01 through US-05
@@ -60,7 +58,7 @@ flowchart TB
 | Story | Proposed design |
 |---|---|
 | [US-01 · Run the mapping](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version) | Bind the form to the version on screen. Show the version’s STRIDE assessment and the pinned CCC release. Reject missing, invalid, wrong-version, or ambiguous assessments and unauthorized requests before evaluation or publication. Use Hub’s existing extension audit and request limits. Present a failed run separately from a completed run with zero gaps. |
-| [US-02 · Review coverage](4017-compliance-user-stories.md#us-02-review-framework-coverage-in-the-designer) | Show the assessment, flow, and framework release. For each threat, list its affected elements, linked requirements with IDs and names, and matching controls. Distinguish threats with no mapping and show requirement coverage as **Mapped**, **Gap**, or **Not applicable**. If a mapping needs a missing architecture field to decide applicability, show **Undetermined** for that element and identify the field. Show configuration outcomes separately, including failed checks, insufficient evidence, and unevaluated external configuration. Open the latest matching report through the authorized read route, even if it is stale or its publication is incomplete. Prompt for a run when no report matches. |
+| [US-02 · Review coverage](4017-compliance-user-stories.md#us-02-review-framework-coverage-in-the-designer) | Show the assessment, flow, and framework release. For each threat, list its affected elements, linked requirements with IDs and names, and matching controls. Distinguish threats with no mapping and show requirement coverage as **Mapped**, **Gap**, or **Not applicable**. If a mapping needs a missing architecture field to decide applicability, show **Undetermined** for that element and identify the field. Open the latest matching report through the authorized read route, even if it is stale or its publication is incomplete. Prompt for a run when no report matches. |
 | [US-03 · Inspect an element](4017-compliance-user-stories.md#us-03-inspect-requirements-for-a-node-or-relationship) | Use the designer tab’s resource context to open the report and its selected element context to filter the same report by CALM ID. Include a relationship threat on an endpoint only if the threat also names that node. Show threats with missing framework mappings for the selected element, even when there are no requirement rows. Show **No requirements apply** only when the completed evaluation confirms that outcome. Show a missing report and any undetermined applicability separately. |
 | [US-04 · Draft a missing control](4017-compliance-user-stories.md#us-04-ask-my-assistant-to-draft-a-missing-control) | Provide a draft request in the compliance tab for the architect to copy into their existing assistant. Include the threat, affected element, framework requirement, rule-set version, recommended scope, accepted `requirement-url`, configuration and evidence guidance, and the existing control creation tool. For an unmapped threat, give the assistant the context to identify the missing framework link. The architect reviews the draft before applying it. Analysis and review work with AI disabled. |
 | [US-05 · See threat findings](4017-compliance-user-stories.md#us-05-see-threat-findings-on-the-architecture-diagram) | Register an independently toggleable **Threat findings** view and map identified threats to amber. Hub’s standard badge details list threat labels and statuses. The compliance tab identifies the assessment and shows publication status for the report. It provides framework-specific requirements, mitigation guidance, control scope, and evidence for a selected element, including when no matching control exists. |
@@ -97,7 +95,7 @@ Use Hub’s existing decorator view and refresh behavior. The diagram reflects a
 
 For Submit Payment with no declared controls, the Mobile App → API Gateway relationship shows replay, tampering, and flooding. API Gateway shows replay and flooding, and Payments DB shows card data exposure. Verify that reopening restores the findings, a retry counts each finding once, and removing a threat or affected ID clears the corresponding result.
 
-The built-in **Control evaluations** overlay is separate from threat publication. Control evaluation decorators and CLI/MCP routes are covered by the [other persona stories](4017-compliance-user-stories-other-personas.md).
+Publishing [control evaluation decorators](4017-compliance-user-stories-other-personas.md#us-20-store-control-results-for-the-diagram-and-other-tools) is follow-up work.
 
 ### Report size and write failures
 
