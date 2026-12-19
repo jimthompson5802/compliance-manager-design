@@ -43,6 +43,16 @@ Build and test locally. Do not publish an image.
 
 **Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
 
+**Modules in phase 0** (paths are in `calm-hub-extensions/compliance/`; "proposed" means that the name is not agreed)
+
+| Module | Action | Change |
+|---|---|---|
+| `src/publish-demo-controls*.ts`, spec, fixtures, README | Done | Demo schemas, three architectures, publish script |
+| `fixtures/controls-req-framework/`, `fixtures/ccc-rules/` | Update | One requirement fixture set. One base rules file |
+| Fixture version with no saved report | Create | The no-report case |
+| `package.json`, `eslint.config.mjs`, `vitest.config.ts` | Update, create | Rename, lint, coverage threshold |
+| Local test environment script (proposed) | Create | Stack, actors, grants, fixtures |
+
 ## Phase 1 — Mapper and rule set
 
 [US-02](4017-compliance-user-stories.md#us-02-review-recommended-controls-by-threat)
@@ -68,6 +78,18 @@ Two gaps need work in this phase:
 
 **Verify the mapper** — Run the fixtures twice with AI disabled. Compare outcomes, evidence and ordering. Cover node and relationship targets and every outcome in phase 0. Verify that an **Undetermined** element stays visible when another element matches.
 
+**Modules in phase 1**
+
+| Module | Action | Change |
+|---|---|---|
+| `src/rule-set.ts` and spec | Create | Rule-set types and validator |
+| `fixtures/ccc-rules/` reviewed rule set | Create | Reviewed initial rules, with the objective-to-requirement link |
+| `src/mapper.ts` and spec | Create | Pure mapper, six outcomes |
+| `src/offline-report.ts` (proposed) | Create | Offline runner |
+| `src/inputs.ts`, `src/threat-model.ts` | Update | Drop `ruleSetInput` and the demo report. Keep `readAssessment` |
+| `src/rule-mapper.ts`, `src/framework-mappings.ts`, `src/demo*.ts`, `src/demo-report.ts`, `src/demo.spec.ts`, `record-audit-event.mappings.yaml` | Delete | Old model |
+| `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` | Keep | Parked |
+
 ## Phase 2 — Thin end-to-end slice
 
 [US-01](4017-compliance-user-stories.md#us-01-run-the-analysis-for-an-architecture-version) · [US-06](4017-compliance-user-stories.md#us-06-see-threat-findings-on-the-diagram)
@@ -91,6 +113,14 @@ Left out of the slice: paging, element filtering, drafts, the size check, the wr
 **Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram and the tab lists each threat's outcomes. Rerun and confirm that no findings are duplicated.
 
 > Do not deploy the slice to a shared Hub. It writes before the size and writer checks exist. Finish phase 3 first.
+
+**Modules in phase 2**
+
+| Module | Action | Change |
+|---|---|---|
+| `extension.json`, `src/main.ts`, `server.ts`, `problem.ts`, `identity.ts`, tsup config, `Dockerfile`, README | Create | Sidecar scaffold, from `c4` |
+| `src/hub-client.ts`, `run.ts`, `report.ts`, `findings.ts`, `payload-schemas.ts`, `blocks.ts` (proposed) | Create | Run route, report and findings, basic tab |
+| Build workflow matrix, Java manifest test, extensions README | Update | Required by the extensions README. No publish workflow |
 
 ## Phase 3 — Harden the run and publication
 
@@ -127,6 +157,13 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 - Verify the size error and that nothing is saved.
 - Start two runs on one version together and verify that they run one at a time.
 
+**Modules in phase 3**
+
+| Module | Action | Change |
+|---|---|---|
+| `src/identity.ts`, `run.ts`, `report.ts`, `findings.ts`, `problem.ts` | Update | Access, writers, size, retirement, errors |
+| `src/lock.ts` (proposed) | Create | Lock for each version |
+
 ## Phase 4 — Complete the Compliance tab
 
 [US-02](4017-compliance-user-stories.md#us-02-review-recommended-controls-by-threat) · [US-03](4017-compliance-user-stories.md#us-03-inspect-an-element)
@@ -137,6 +174,13 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 4. Keep the summary visible when a page fails, and allow a retry. Refresh the summary and table after a successful run. Check the UTF-8 size of each reply against the proxy limit.
 
 **Verify in the browser** — Run the analysis for two architectures with their own assessments. With read access, open each report from its version and verify that selecting nodes and relationships filters the same report. Check that **Threat findings** toggles independently of **Control evaluations**. Confirm that a missing report differs from a completed report with no applicable requirements. Select an element named by an unmapped threat and one named by no mapped threat. Verify that the filtered findings show the threat and its missing mapping, even with zero requirement rows. If a shipped mapping can return **Undetermined**, confirm that selecting the affected element shows the missing field. Fail a page request and verify that the summary stays visible and the page can be retried.
+
+**Modules in phase 4**
+
+| Module | Action | Change |
+|---|---|---|
+| `src/page.ts` (proposed) | Create | Paged read route |
+| `src/blocks.ts`, `report.ts` | Update | Paged table, filter, outcome detail, retry |
 
 ## Phase 5 — Draft a control from the tab
 
@@ -151,6 +195,13 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 - For **Reuse existing**, apply the draft to the test version and rerun with AI disabled. Verify that the same threat, requirement and element move to **Declared** and that the report references the new control.
 - For **Define new**, verify that the draft is labelled a proposal. After the new requirement is published to the `demo-common-cloud-controls` domain and the control is added, verify that a rerun shows **Declared** with no rule-set change, and that the report names the new schema URL.
 
+**Modules in phase 5**
+
+| Module | Action | Change |
+|---|---|---|
+| `src/drafts.ts` (proposed) | Create | Draft requests |
+| `src/blocks.ts` | Update | Draft requests in the tab |
+
 ## Phase 6 — Packaging and release readiness
 
 1. Document installation and operator settings in the extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the assistant workflow.
@@ -162,34 +213,11 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 
 **Verify release readiness** — Review the clean-install demo, the storage measurements, and the results from the earlier checkpoints.
 
-## Modules by phase
+**Modules in phase 6**
 
-Paths are in `calm-hub-extensions/compliance/`. "Proposed" means that the name is not agreed.
-
-| Phase | Module | Action | Change |
-|---|---|---|---|
-| 0 | `src/publish-demo-controls*.ts`, spec, fixtures, README | Done | Demo schemas, three architectures, publish script |
-| 0 | `fixtures/controls-req-framework/`, `fixtures/ccc-rules/` | Update | One requirement fixture set. One base rules file |
-| 0 | Fixture version with no saved report | Create | The no-report case |
-| 0 | `package.json`, `eslint.config.mjs`, `vitest.config.ts` | Update, create | Rename, lint, coverage threshold |
-| 0 | Local test environment script (proposed) | Create | Stack, actors, grants, fixtures |
-| 1 | `src/rule-set.ts` and spec | Create | Rule-set types and validator |
-| 1 | `fixtures/ccc-rules/` reviewed rule set | Create | Reviewed initial rules, with the objective-to-requirement link |
-| 1 | `src/mapper.ts` and spec | Create | Pure mapper, six outcomes |
-| 1 | `src/offline-report.ts` (proposed) | Create | Offline runner |
-| 1 | `src/inputs.ts`, `src/threat-model.ts` | Update | Drop `ruleSetInput` and the demo report. Keep `readAssessment` |
-| 1 | `src/rule-mapper.ts`, `src/framework-mappings.ts`, `src/demo*.ts`, `src/demo-report.ts`, `src/demo.spec.ts`, `record-audit-event.mappings.yaml` | Delete | Old model |
-| 1 | `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` | Keep | Parked |
-| 2 | `extension.json`, `src/main.ts`, `server.ts`, `problem.ts`, `identity.ts`, tsup config, `Dockerfile`, README | Create | Sidecar scaffold, from `c4` |
-| 2 | `src/hub-client.ts`, `run.ts`, `report.ts`, `findings.ts`, `payload-schemas.ts`, `blocks.ts` (proposed) | Create | Run route, report and findings, basic tab |
-| 2 | Build workflow matrix, Java manifest test, extensions README | Update | Required by the extensions README. No publish workflow |
-| 3 | `src/identity.ts`, `run.ts`, `report.ts`, `findings.ts`, `problem.ts` | Update | Access, writers, size, retirement, errors |
-| 3 | `src/lock.ts` (proposed) | Create | Lock for each version |
-| 4 | `src/page.ts` (proposed) | Create | Paged read route |
-| 4 | `src/blocks.ts`, `report.ts` | Update | Paged table, filter, outcome detail, retry |
-| 5 | `src/drafts.ts` (proposed) | Create | Draft requests |
-| 5 | `src/blocks.ts` | Update | Draft requests in the tab |
-| 6 | README, `docs/docs/` | Update | Operator and install docs |
+| Module | Action | Change |
+|---|---|---|
+| README, `docs/docs/` | Update | Operator and install docs |
 
 ## CALM Hub references
 
