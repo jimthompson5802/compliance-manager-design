@@ -1,6 +1,8 @@
 # CALM Hub compliance extension design
 
-Build a sidecar in `calm-hub-extensions/compliance` for one CALM Hub. The first release uses existing Hub extension points and a reviewed rule set for one pinned FINOS Common Cloud Controls (CCC) catalog release. Each architecture version can have its own STRIDE assessment. The extension uses the single assessment linked to the exact version on screen for fresh runs and normal report lookup. It uses the saved run to recover unfinished publication. Support for selecting among multiple assessments or frameworks is follow-up work. The extension maps the assessment’s threats to framework requirements and CALM controls, stores the report in CALM Hub, and publishes threat findings on the diagram.
+Build a sidecar in `calm-hub-extensions/compliance` for one CALM Hub. The first release uses existing Hub extension points and a reviewed rule set for one pinned FINOS Common Cloud Controls (CCC) catalog release. Each architecture version can have its own STRIDE assessment. Support for selecting among multiple assessments or frameworks is follow-up work.
+
+A **run** starts with one request to map the STRIDE assessment linked to an exact architecture version against the pinned CCC rules. The run includes mapping threats to requirements and CALM controls, saving the report in Hub, and publishing threat findings on the diagram. **Send again** and **Resume publication** continue the same run. Normal report lookup uses the assessment linked to the version on screen. Recovery uses the saved run.
 
 [Issue #4017](https://github.com/finos/architecture-as-code/issues/4017) · [Architect stories](4017-compliance-user-stories.md) · [Potential CALM Hub UI updates](potential-update-calm-hub-ui.md)
 
