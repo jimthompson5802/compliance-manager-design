@@ -11,7 +11,7 @@ For this release, development is limited to `calm-hub-extensions/compliance`. Th
 As an architect, I want to run compliance analysis from a threat-model assessment for the architecture version I am reviewing, so that I can check the controls that address the assessed threats before a design review.
 
 - When I run the compliance action, it uses the STRIDE assessment for the architecture version on screen and the pinned CCC catalog release. The designer identifies both. I can reopen the saved results for that version.
-- If the assessment is missing, invalid, for a different architecture version, or ambiguous because more than one is linked to the version, Hub explains the problem and rejects the run before evaluating controls or publishing results.
+- If the assessment is missing, invalid, for a different architecture version, or ambiguous because more than one is linked to the version, Hub explains the problem and rejects the run before evaluating controls or publishing results. An assessment is invalid if it fails the CALM STRIDE threat-model decorator standard or if its flow or any affected node or relationship ID does not resolve in the selected version.
 - The action runs with my CALM Hub permissions. Hub rejects a request without the required access, writes no results for it, and applies its extension audit and request limits.
 - If the mapping fails, the designer shows an error and distinguishes the failure from a completed run with no gaps. If the version has an unfinished publication, the designer shows its status and defers a new run until it completes. I can still run mapping for other versions.
 
