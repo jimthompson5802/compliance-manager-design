@@ -71,7 +71,7 @@ Use a writable CALM Hub deployment. Reserve the `compliance-threat-finding` type
 
 Verify that representative reports fit Hub’s 1 MiB per-decorator limit and that Hub’s decorator read permissions suit the report contents. If the extension moves beyond the MVP, consider adding the compliance schemas to CALM Hub so it can enforce schema validation on writes from any client.
 
-[Hub decorator writes, validation, and storage limits](../../wt/4017-compliance-manager/docs/docs/calm-hub/mcp-and-api.md#decorator-targets)
+[Hub decorator writes, validation, and storage limits](../../wt/4017-compliance-manager/docs/docs/calm-hub/mcp-and-api.md#decorator-write-rules)
 
 ## Threat publication and recovery
 
@@ -86,6 +86,16 @@ Assign a stable run ID at the start and carry it on retries. Keep publication pr
 Recheck caller access on resume. Resume from the saved report and reconcile already accepted writes. Before retrying a create with an uncertain outcome, look for the original record by run ID or stable threat identity as appropriate. If the outcome is still unknown, keep publication incomplete and preserve the details needed to reconcile the write. Mark publication complete only after confirming all intended changes. A retry of a completed run returns its existing result without writing findings.
 
 Use Hub’s existing decorator view and refresh behavior. The diagram reflects accepted writes and can show partial findings during publication or after an interruption. The Compliance tab uses the progress record and its report reference to show **Publishing findings**, **Publication incomplete**, or **Published** for that report. The first two states warn that the diagram may show partial results. Show **Stale** independently of publication status. A report can be both **Published** and **Stale**. For an interrupted run, show authorized writers **Resume publication** and identify the saved report when available. Use the unfinished run's progress record to find that report. After publication completes, the next diagram refresh shows the complete set.
+
+### Storage limit failures
+
+Before saving publication intent, measure the complete serialized report decorator in UTF-8. If it exceeds Hub’s 1 MiB limit, show the size error and allow a fresh run. The failed run creates no progress record and makes no finding writes.
+
+If Hub rejects the report because the namespace is full, explain that the report could not be saved and leave the diagram unchanged. Confirm that the report is absent and close any saved intent as failed. If Hub rejects the update that closes the intent, keep the run ID and reconcile it after an operator frees space. A fresh run can start once that intent is closed.
+
+If capacity runs out after the report is saved, keep the report available and show **Publication incomplete** with the partial-results warning. Tell the caller that an operator must free space before resuming. The last saved progress record and the run ID support recovery even if Hub rejects a progress update, including the report link or the final **Published** update. Keep **Published** for runs whose completion update Hub accepts. An authorized writer resumes the same run after capacity is restored and reconciles accepted writes before making any remaining changes.
+
+Hub REST returns `413` for both the decorator size limit and the MongoDB namespace limit. Use the error details to identify the cause. Document how a `global_admin` can remove histories that are no longer needed while preserving the unfinished run’s report and progress. Hub removes each selected history in full, including its current record. The MVP uses operator cleanup and manual resume.
 
 For Submit Payment with no declared controls, the Mobile App → API Gateway relationship shows replay, tampering, and flooding. API Gateway shows replay and flooding, and Payments DB shows card data exposure. Verify that reopening restores the findings, a retry counts each finding once, and removing a threat or affected ID clears the corresponding result.
 
