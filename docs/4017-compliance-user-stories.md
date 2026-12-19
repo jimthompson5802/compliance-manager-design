@@ -24,7 +24,7 @@ See [threat-model validation](4017-compliance-user-stories-other-personas.md#us-
 
 As an architect, I want to review coverage by threat for the architecture version on screen, so that I can see which threats need controls and which still need a requirement mapping.
 
-- The compliance `designer-tab` shows the assessment, flow, and framework release. For each threat, it lists the affected elements, linked requirements with IDs and names, and any CALM controls that address those requirements.
+- The compliance `designer-tab` shows the assessment, flow, and framework release. For each threat, it lists the affected elements, linked requirements with IDs and names, and any CALM controls that address those requirements. I can page through the findings. If a page fails to load, I can retry it while the report status stays visible.
 - An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply. If a reviewed mapping needs an architecture field to determine applicability and that field is missing, the tab shows **Undetermined** for the affected element and identifies the missing field. It shows configuration results separately from coverage, including failed checks, insufficient evidence, and unevaluated external configuration.
 - The Compliance tab opens the most recently saved report that matches the exact architecture version on screen, its assessment, and the pinned CCC release. If no report matches, it prompts me to run the analysis. I can open the report with read access. Selecting earlier reports is follow-up work.
 
@@ -36,6 +36,7 @@ As an architect, I want to see the requirements and gaps for a selected node or 
 
 - In the compliance designer tab, selecting a node or relationship shows the requirements that apply to that element, the controls that address them, and any gaps for that element. Selecting a different element updates the findings within the same report.
 - The selected element shows the threats that name it and the related control findings. A threat on a relationship appears on an endpoint only if the threat also names that node.
+- If a threat names the selected element and has no mapping in the pinned CCC rule set, the panel shows the threat and says that its framework mapping is missing, even if there are no requirement rows.
 - When a completed mapping confirms that no requirements apply to an element, the panel says so. If applicability is **Undetermined**, the panel shows which field is missing. If there is no saved report for the architecture version on screen, the tab prompts me to run the analysis.
 
 [CALMGuard architecture graph](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/components/graph/architecture-graph.tsx) · [Hub extension points](https://calm.finos.org/calm-hub/calm-hub-extension-points/#designer-tab)
