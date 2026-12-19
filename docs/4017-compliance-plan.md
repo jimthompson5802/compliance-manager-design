@@ -8,18 +8,19 @@ See the [design](4017-proposed-design.md) and [architect stories](4017-complianc
 
 1. Get maintainer agreement. Name an implementation owner and a rule-set reviewer. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
 2. Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
-3. Prepare control requirement schemas in Hub: some that fit the mappings, and none for at least one threat.
-4. Cover these cases:
-   - **Declared:** a control at a permitted scope.
-   - **Reuse existing:** a Hub schema exists but is not declared.
-   - **Define new:** no Hub schema fits.
+3. Prepare control requirement schemas in Hub that declare CCC requirement IDs in `framework-mappings`. Cover some requirements and leave at least one uncovered. Merge the two current requirement fixture sets into one, and keep it in `fixtures/`. Add a setup script that publishes the schemas to the `demo-common-cloud-controls` domain in Hub. The maintainer runs it. The fixture architectures reference the resulting Hub URLs.
+4. Clean up the CCC fixtures. Keep one CCC mapping file and record its source and release. Fold the alternative rules file into the base rules or drop it. Use a reviewed subset of the catalog.
+5. Cover these cases:
+   - **Declared:** a control whose schema declares the ID, at a permitted scope.
+   - **Reuse existing:** a Hub schema declares the ID but the element does not use it.
+   - **Define new:** no Hub schema declares the ID. Then add a schema that declares it and a control that uses it, and rerun without changing the rule set.
    - **Unmapped:** a threat with no mapping.
    - **Undetermined:** a missing field for each shipped applicability condition that can be undetermined.
    - **Not applicable:** an explicit mismatch.
    - A relationship target.
    - An unrecognized requirement URL and a disallowed scope.
    - Authorized, read-only and denied callers.
-5. Keep one version with no saved report.
+6. Keep one version with no saved report.
 
 **Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
 
@@ -27,9 +28,9 @@ See the [design](4017-proposed-design.md) and [architect stories](4017-complianc
 
 [US-02](4017-compliance-user-stories.md#us-02-review-recommended-controls-by-threat)
 
-1. Define and validate an immutable rule-set format. Include the rule-set version, CCC objectives, requirement IDs and names, accepted requirement URLs, recommended scope, applicability conditions, and guidance. Package the reviewed initial rules.
-2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the set of requirement URLs known to Hub. Evaluate each threat only against the elements it names.
-3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, and matched signals. Change the mapper version when behaviour changes.
+1. Define and validate an immutable rule-set format. Include the rule-set version, the CCC threats for each assessed threat, CCC objectives, requirement IDs and names, recommended scope, applicability conditions, an optional preferred schema URL, and guidance. Package the reviewed initial rules.
+2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the Hub control requirement schemas with the CCC IDs they declare. Evaluate each threat only against the elements it names. **Declared** means a matching control exists. The mapper does not check configuration values.
+3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, matched signals, and matched schema URLs. Change the mapper version when behaviour changes.
 
 **Verify the mapper** — Run the fixtures twice with AI disabled. Compare outcomes, evidence and ordering. Cover node and relationship targets and every outcome in phase 0. Verify that an **Undetermined** element stays visible when another element matches.
 
@@ -39,15 +40,16 @@ See the [design](4017-proposed-design.md) and [architect stories](4017-complianc
 
 Goal: one happy-path run on Submit Payment, from the designer to badges on the diagram.
 
-1. Scaffold the sidecar and `compliance/extension.json` with `hubApi: 0`. Install it at Hub startup and prove a namespaced route through the proxy.
-2. Verify the signed Hub assertion on every route. This is the security boundary, so it ships in the slice.
-3. Add a **Run compliance analysis** form on the exact version on screen. The run route does these steps:
+1. Before the mapper work depends on it, publish one schema that has `framework-mappings` to the `demo-common-cloud-controls` domain. Confirm that Hub stores it and returns it unchanged. If Hub rejects it, choose another field that Hub accepts.
+2. Scaffold the sidecar and `compliance/extension.json` with `hubApi: 0`. Install it at Hub startup and prove a namespaced route through the proxy.
+3. Verify the signed Hub assertion on every route. This is the security boundary, so it ships in the slice.
+4. Add a **Run compliance analysis** form on the exact version on screen. The run route does these steps:
    - Check that the caller can read the version and its assessment.
    - Resolve the one linked assessment and validate it.
-   - Read Hub's control requirement schemas.
+   - Read control requirement schemas and the CCC IDs they declare from the configured domain list. **Declared** reads the exact version the architecture references. **Reuse existing** reads the latest version of each control.
    - Call the phase 1 mapper.
-4. Reserve `compliance-report` and `compliance-threat-finding` for the service principal. Validate both payloads. Save the report. Upsert findings by threat. Register **Threat findings**: `identified` is amber and `retired` is hidden.
-5. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
+5. Reserve `compliance-report` and `compliance-threat-finding` for the service principal. Validate both payloads. Save the report. Upsert findings by threat. Register **Threat findings**: `identified` is amber and `retired` is hidden.
+6. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
 
 Left out of the slice: paging, element filtering, drafts, the size check, the writer-metadata check, the lock, and detailed errors for invalid input.
 
@@ -96,18 +98,18 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 [US-04](4017-compliance-user-stories.md#us-04-draft-a-reused-control) · [US-05](4017-compliance-user-stories.md#us-05-draft-a-new-control)
 
 1. For **Reuse existing**, provide a request that includes the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. Point the assistant to the existing control creation tool.
-2. For **Define new**, provide a request that includes the threat, element, objective, intended mitigation, and why no Hub schema fits. Ask for a requirement schema and configuration labelled as a proposal. The architect publishes with the assistant and the existing Hub tools.
+2. For **Define new**, provide a request that includes the threat, element, objective, intended mitigation, and why no Hub schema fits. Ask for a requirement schema that declares the CCC requirement ID in `framework-mappings`, and a configuration, labelled as a proposal. The architect publishes with the assistant and the existing Hub tools.
 
 **Verify the drafts:**
 - Automate checks on both generated requests for their required content.
 - Run both cases with one assistant configured by `calm init-ai`.
 - For **Reuse existing**, apply the draft to the test version and rerun with AI disabled. Verify that the same threat, requirement and element move to **Declared** and that the report references the new control.
-- For **Define new**, verify that the draft is labelled a proposal. After the new requirement is published to Hub and the control is added, verify that a rerun shows **Declared**.
+- For **Define new**, verify that the draft is labelled a proposal. After the new requirement is published to the `demo-common-cloud-controls` domain and the control is added, verify that a rerun shows **Declared** with no rule-set change, and that the report names the new schema URL.
 
 ## Phase 6 — Packaging and release readiness
 
-1. Document installation and operator settings in the extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, how to publish control requirement schemas, and the assistant workflow.
-2. Install in a fresh writable Hub with the type reservations. Repeat the designer, access and writer checks. Measure representative reports against the 1 MiB decorator limit and check that Hub's decorator read permissions suit the report contents. Estimate namespace growth from saved reports and changed or retired findings. Document how a `global_admin` removes old histories. Explain that deletion removes the current record and all its revisions.
+1. Document installation and operator settings in the extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the assistant workflow.
+2. Install in a fresh writable Hub with the type reservations, and run the setup script. Repeat the designer, access and writer checks. Measure representative reports against the 1 MiB decorator limit and check that Hub's decorator read permissions suit the report contents. Estimate namespace growth from saved reports and changed or retired findings. Document how a `global_admin` removes old histories. Explain that deletion removes the current record and all its revisions.
 3. Record Hub-side schema validation and run recovery as post-MVP options.
 
 **Verify large report display** — Save a report just under the 1 MiB limit whose inline table would exceed the proxy's default 1 MiB response limit. Open it as a read-only caller through the proxy. Check the first and last pages and verify that selecting an element filters the findings across pages. Fail a page request and verify that the summary stays visible and the page can be retried.

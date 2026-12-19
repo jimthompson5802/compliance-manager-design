@@ -4,9 +4,9 @@ These stories help an architect decide which CALM controls mitigate the threats 
 
 | Outcome | Meaning |
 |---|---|
-| **Declared** | The architecture already has a control that meets the requirement at a permitted scope. |
-| **Reuse existing** | A control requirement schema in this Hub fits, but the architecture does not declare it. |
-| **Define new** | No Hub control requirement schema fits. A new one must be written. |
+| **Declared** | The architecture has a control whose requirement schema declares the rule's CCC requirement ID, at a permitted scope. |
+| **Reuse existing** | A control requirement schema in this Hub declares that ID, but the architecture does not use it. |
+| **Define new** | No control requirement schema in this Hub declares that ID. A new one must be written. |
 | **Unmapped** | The threat has no reviewed mapping. |
 | **Undetermined** | A reviewed rule needs an architecture field to decide if it applies, and the field is missing. |
 
@@ -29,7 +29,8 @@ As an architect, I want to run the analysis for the architecture version I am re
 As an architect, I want to see recommended controls for each threat, so that I know which threats need a control and what kind.
 
 - The compliance `designer-tab` shows the assessment, flow and CCC release. For each threat it lists the affected elements, the linked CCC requirements, and an outcome for each element.
-- **Reuse existing** shows the Hub control requirement to add, the recommended scope, and what configuration or evidence I must supply.
+- **Declared** shows the schema URL that satisfied the requirement, so I can check it.
+- **Reuse existing** shows the matching Hub control requirement schemas, the recommended scope, and what configuration or evidence I must supply.
 - **Define new** shows what the control must achieve and the CCC objective it addresses.
 - **Unmapped** shows the threat and says its framework mapping is missing.
 - **Undetermined** shows the affected element and names the missing field. It stays visible when another element has a matching control.
@@ -60,7 +61,7 @@ As an architect, I want my assistant to draft the control entry for a **Reuse ex
 As an architect, I want my assistant to draft a new control for a **Define new** recommendation, so that I can add a control that does not exist yet.
 
 - The copied request includes the threat, element, CCC objective, the intended mitigation, and why no Hub requirement schema fits.
-- The assistant drafts a control requirement schema and a configuration. It labels both as a proposal for review.
+- The assistant drafts a control requirement schema and a configuration. The schema declares the CCC requirement ID in `framework-mappings`, so the next run recognizes it with no rule-set change. It labels both as a proposal for review.
 - I review the draft. I publish the new requirement to Hub and add the control to the architecture with my assistant and the existing Hub tools. The extension does not publish it. After I rerun, the recommendation changes to **Declared**.
 - Analysis works with AI disabled. I use my assistant only when I want a draft.
 

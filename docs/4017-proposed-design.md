@@ -36,10 +36,10 @@ flowchart TB
     Proxy -->|Signed caller identity and request| Sidecar
     Sidecar -->|Inspector blocks via proxy| Designer
     Sidecar -->|Fetch exact version| Architectures
-    Sidecar -->|Check requirement URLs exist| Controls
+    Sidecar -->|Read requirement schemas and CCC IDs| Controls
     Decorators -->|Return STRIDE assessment| Sidecar
     Sidecar <-->|Read and write reports and findings| Decorators
-    Sidecar -->|Pass architecture, assessment, known requirements| Mapper
+    Sidecar -->|Pass architecture, assessment, requirement schemas| Mapper
     Rules --> Mapper
     Mapper -->|Return outcomes| Sidecar
     Decorators -->|Threat decorators for the version| Threats
@@ -51,9 +51,9 @@ flowchart TB
 | Component | Functionality |
 |---|---|
 | **`extension.json`** | Declares routes and permission scopes. Registers the run form, the compliance `designer-tab`, and the **Threat findings** decorator view. |
-| **HTTP sidecar** | Verifies signed requests and checks the caller's access to the version and assessment before using service credentials. Resolves the assessment from the exact version. Rejects a missing, wrong-version or ambiguous assessment. Validates the assessment against the CALM STRIDE threat-model decorator standard and checks that its flow and affected IDs resolve in the version. Validates its own decorator payloads against extension-owned schemas. Returns Hub-rendered blocks. |
+| **HTTP sidecar** | Reads control requirement schemas from the configured Hub domains. The default domain is `demo-common-cloud-controls`. Verifies signed requests and checks the caller's access to the version and assessment before using service credentials. Resolves the assessment from the exact version. Rejects a missing, wrong-version or ambiguous assessment. Validates the assessment against the CALM STRIDE threat-model decorator standard and checks that its flow and affected IDs resolve in the version. Validates its own decorator payloads against extension-owned schemas. Returns Hub-rendered blocks. |
 | **Deterministic mapper** | Starts with each threat and the CALM IDs it names. Uses the rule set to select candidate requirements. For each element, returns **Declared**, **Reuse existing**, **Define new**, **Unmapped** or **Undetermined**. |
-| **Versioned CCC rules** | Link each threat to CCC objectives. For each objective, list the accepted requirement URLs, the recommended scope, any applicability condition, and guidance for configuration, evidence and drafting. Each rule set identifies its framework, catalog release and version. |
+| **Versioned CCC rules** | Link each threat to CCC objectives and requirement IDs. For each requirement, give the recommended scope, any applicability condition, an optional preferred schema URL used to guide drafts, and guidance for configuration, evidence and drafting. A rule does not fix which schema satisfies it. Each rule set identifies its framework, catalog release and version. |
 | **Report store** | Saves one `compliance-report` per run on the exact version. Returns the most recently saved report that matches the version's assessment and the pinned release. |
 
 ## Outcome rules
@@ -62,23 +62,33 @@ The mapper checks applicability first, then controls.
 
 | Outcome | Rule |
 |---|---|
-| **Declared** | The version declares a control with an accepted `requirement-url` at a permitted scope on that element. |
-| **Reuse existing** | Not declared, but at least one accepted URL exists in Hub's control requirement schemas. |
-| **Define new** | Not declared, and no accepted URL exists in Hub. |
+| **Declared** | The element has a control whose requirement URL resolves to a Hub schema version that declares the rule's CCC requirement ID in `framework-mappings`, at a permitted scope. The exact version the architecture references is read. |
+| **Reuse existing** | Not declared, but the latest version of some control in a configured domain declares that ID. |
+| **Define new** | Not declared, and no control in a configured domain declares that ID. |
 | **Unmapped** | The threat has no mapping in the pinned rule set. It stays visible. |
 | **Undetermined** | The rule's applicability condition needs a field that the element lacks. The report names the field. It stays visible when another element has a matching control. |
 
 If an element does not meet an applicability condition, the requirement is **Not applicable** for it.
+
+**Mapping chain.** A threat's STRIDE classification selects CCC threats. Each CCC threat links to CCC control objectives and requirement IDs. The rule set holds a reviewed subset of the CCC catalog and names the CCC threats for each assessed threat explicitly. It does not use the full catalog.
+
+**Trust.** Matching by CCC ID means the result depends on the schemas in Hub. Anyone with Hub write access can publish a schema that claims a CCC ID. Only writers of a configured domain can publish schemas that the extension trusts. The report records the matched schema URL, domain, control and version for each element, so a reviewer can check what satisfied each requirement. A reviewer approval step is follow-up work.
+
+**Risk.** Hub may not accept a `framework-mappings` field in a requirement. Check this first in Phase 2. If Hub rejects it, choose another field that Hub accepts.
+
+## Demo control schemas
+
+The demo requirement schemas live in `calm-hub-extensions/compliance/fixtures`. A setup script publishes them to the `demo-common-cloud-controls` domain. They are not added to `calm-hub/mongo`, so Hub's own seed data and release stay unchanged.
 
 ## Design for US-01 through US-06
 
 | Story | Proposed design |
 |---|---|
 | US-01 · Run | Bind the form to the version on screen. Show its assessment and the CCC release. Reject invalid or unauthorized requests before evaluation or writes. Show a failed run separately from a completed run with zero gaps. |
-| US-02 · Review | List by threat: elements, requirements with IDs and names, and an outcome per element. **Reuse existing** shows the Hub requirement, scope, and configuration and evidence guidance. **Define new** shows the objective and what the control must achieve. **Undetermined** names the missing field. Prompt for a run when no report matches. |
+| US-02 · Review | List by threat: elements, requirements with IDs and names, and an outcome per element. **Declared** and **Reuse existing** show the matching Hub schema URLs. **Reuse existing** also shows the scope and configuration and evidence guidance. **Define new** shows the objective and what the control must achieve. **Undetermined** names the missing field. Prompt for a run when no report matches. |
 | US-03 · Inspect | Use the tab's resource and selected-element context to filter the same report by CALM ID. A relationship threat appears on an endpoint only if it names that node. Show unmapped threats without requirement rows. Show **No requirements apply** only for a confirmed outcome. |
 | US-04 · Reuse draft | The tab gives a copyable request with the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. It points the assistant to the control creation tool. |
-| US-05 · New draft | The tab gives a copyable request with the threat, element, objective, intended mitigation, and why no Hub schema fits. It asks for a requirement schema and configuration, labelled as a proposal. The architect publishes with the assistant and existing Hub tools. |
+| US-05 · New draft | The tab gives a copyable request with the threat, element, objective, intended mitigation, and why no Hub schema fits. It asks for a requirement schema that declares the CCC requirement ID in `framework-mappings`, and a configuration, labelled as a proposal. The architect publishes with the assistant and existing Hub tools. |
 | US-06 · Badges | Register an independently toggleable **Threat findings** view. Map `identified` to amber and hide `retired`. Hub's standard badge details list labels and statuses. |
 
 ## Decorator storage and validation
@@ -88,7 +98,7 @@ Both types target the exact architecture version.
 | Decorator type | Purpose | Contents |
 |---|---|---|
 | `compliance-threat-finding` | One current diagram finding per threat. | Top-level `applies-to` lists the IDs the threat names. The payload identifies the source assessment and threat, and has the label and status. |
-| `compliance-report` | One saved result per run. The tab reads it. | Run ID, assessment ID and revision, flow, CCC release, mapper and rule-set versions. Findings by threat with affected IDs. For each element, the requirement, rule, outcome, any matching control, the Hub requirement URL or guidance, and any missing field. |
+| `compliance-report` | One saved result per run. The tab reads it. | Run ID, assessment ID and revision, flow, CCC release, mapper and rule-set versions. Findings by threat with affected IDs. For each element, the requirement, rule, outcome, any matching control, the matched Hub schema URLs, guidance, and any missing field. |
 
 Use a writable Hub with the storage layout from ADR 0020. Reserve both types in Hub configuration for the Compliance Manager service principal, and give it namespace write access. Require Hub's `createdBy` and `updatedBy` to match that principal before using a report, including reports created before the reservation. Validate payloads before writing. Check that a serialized report is at most 1 MiB.
 
