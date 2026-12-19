@@ -91,15 +91,15 @@ For Submit Payment with no declared controls, the Mobile App → API Gateway rel
 
 The built-in **Control evaluations** overlay is separate from threat publication. Control evaluation decorators and CLI/MCP routes are covered by the [other persona stories](4017-compliance-user-stories-other-personas.md).
 
-### Storage limit failures
+### Report size and write failures
 
 Before saving publication intent, measure the complete serialized report decorator in UTF-8. If it exceeds Hub’s 1 MiB limit, show the size error and allow a fresh run. The failed run creates no progress record and makes no finding writes.
 
-If Hub rejects publication intent or the report because the namespace is full, explain that the report could not be saved and leave the diagram unchanged. Confirm that the report is absent and close any saved intent as failed. If Hub also rejects the update that closes the intent, use the saved run ID to reconcile it on the next authorized attempt to run mapping. Close the failed intent after an operator frees space, then allow the fresh run.
+If Hub rejects a write to save publication intent or the report, explain that the report could not be saved and leave the diagram unchanged. Confirm that the report is absent and close any saved intent as failed. If Hub also rejects the update that closes the intent, use the saved run ID to reconcile it on the next authorized attempt to run mapping. Close the failed intent before allowing the fresh run.
 
-If capacity runs out after the report is saved, return a capacity error that tells the caller to resume after an operator frees space. Keep the report available. Use the saved run ID to find it if Hub rejected the report link. While the sidecar is inactive for that run and saved progress is unfinished, show **Publication incomplete** with the partial-results warning, including after a restart or a rejected completion update. Show **Published** only after Hub accepts the completion update. An authorized writer resumes the same run after capacity is restored and reconciles accepted writes before making any remaining changes.
+If a write fails after Hub saves the report, explain the failure and tell the caller to resume after the write problem is resolved. Keep the report available. Use the saved run ID to find it if Hub rejected the report link. While the sidecar is inactive for that run and saved progress is unfinished, show **Publication incomplete** with the partial-results warning, including after a restart or a rejected completion update. Show **Published** only after Hub accepts the completion update. An authorized writer resumes the same run after writes are available again and reconciles accepted writes before making any remaining changes.
 
-Hub REST returns `413` for both the decorator size limit and the MongoDB namespace limit. Use the error details to identify the cause. Document how a `global_admin` can remove histories that are no longer needed while preserving the unfinished run’s report and progress. Hub removes each selected history in full, including its current record. The MVP uses operator cleanup and manual resume.
+The MVP requires a writable Hub build with the storage layout from ADR 0020. MongoDB stores each decorator and revision in its own document. Its 16 MB limit applies per document. Hub enforces a 1 MiB limit per decorator and returns `413` when the decorator JSON exceeds it. A `global_admin` can delete histories to manage storage growth. Each deletion removes the current record and all its revisions. Preserve the report and progress for every unfinished run. [Hub ADR 0020](../../wt/4017-compliance-manager/calm-hub/decisions/0020-decorator-storage-one-document-per-decorator.md#consequences)
 
 ### Longer-term publication changes
 
