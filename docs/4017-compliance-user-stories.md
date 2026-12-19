@@ -1,6 +1,6 @@
 # CALM Hub compliance user stories for architects
 
-These draft stories carry CALMGuard’s control mapping, gap review, and remediation workflow into CALM Hub and `calm-ai`. The MVP uses one valid STRIDE threat-model assessment per architecture version and one pinned FINOS Common Cloud Controls (CCC) catalog release. Each architecture version can have its own assessment and analysis. The threats and their affected elements determine which framework requirements to assess and where to check for controls. Reviewers can trace the results back to the threat and see it on the affected nodes and relationships. Support for multiple assessments per version and multiple frameworks is follow-up work. Rule-set ownership and a general overlay for unmapped requirements are open decisions. The proposal requires maintainer agreement and an owner before implementation. [Issue #4017](https://github.com/finos/architecture-as-code/issues/4017)
+These draft stories carry CALMGuard’s control mapping, gap review, and remediation workflow into CALM Hub and `calm-ai`. The MVP uses one valid STRIDE threat-model assessment per architecture version and one pinned FINOS Common Cloud Controls (CCC) catalog release. Each architecture version can have its own assessment and analysis. Reviewed mappings from STRIDE threats to CCC requirements determine which requirements to assess. Each threat’s affected elements determine where to check for controls. Reviewers can trace the results back to the threat and see it on the affected nodes and relationships. Support for multiple assessments per version and multiple frameworks is follow-up work. Rule-set ownership and a general overlay for unmapped requirements are open decisions. The proposal requires maintainer agreement and an owner before implementation. [Issue #4017](https://github.com/finos/architecture-as-code/issues/4017)
 
 For this release, development is limited to `calm-hub-extensions/compliance`. The extension uses the existing Hub forms, designer tabs, and decorator views. [Potential CALM Hub UI updates](potential-update-calm-hub-ui.md) describes the limitations and possible follow-up work.
 
@@ -24,7 +24,7 @@ See [threat-model validation](4017-compliance-user-stories-other-personas.md#us-
 As an architect, I want to review coverage by threat for the architecture version on screen, so that I can see which threats need controls and which still need a requirement mapping.
 
 - The compliance `designer-tab` shows the assessment, flow, and framework release. For each threat, it lists the affected elements, linked requirements with IDs and names, and any CALM controls that address those requirements.
-- An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply. It shows configuration results separately from coverage, including failed checks, insufficient evidence, and unevaluated external configuration.
+- An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply. If a reviewed mapping needs an architecture field to determine applicability and that field is missing, the tab shows **Undetermined** for the affected element and identifies the missing field. It shows configuration results separately from coverage, including failed checks, insufficient evidence, and unevaluated external configuration.
 - The Compliance tab opens the most recently saved report that matches the exact architecture version on screen, its assessment, and the pinned CCC release. If no report matches, it prompts me to run the analysis. I can open the report with read access. Selecting earlier reports is follow-up work.
 
 [CALMGuard control matrix](../calm-guard/src/components/dashboard/control-matrix.tsx)
@@ -35,7 +35,7 @@ As an architect, I want to see the requirements and gaps for a selected node or 
 
 - In the compliance designer tab, selecting a node or relationship shows the requirements that apply to that element, the controls that address them, and any gaps for that element. Selecting a different element updates the findings within the same report.
 - The selected element shows the threats that name it and the related control findings. A threat on a relationship appears on an endpoint only if the threat also names that node.
-- When an element has no applicable requirements in a completed mapping, the panel says so. If there is no saved report for the architecture version on screen, the tab prompts me to run the analysis.
+- When a completed mapping confirms that no requirements apply to an element, the panel says so. If applicability is **Undetermined**, the panel shows which field is missing. If there is no saved report for the architecture version on screen, the tab prompts me to run the analysis.
 
 [CALMGuard architecture graph](../calm-guard/src/components/graph/architecture-graph.tsx) · [Hub extension points](../docs/docs/calm-hub/extension-points.md)
 

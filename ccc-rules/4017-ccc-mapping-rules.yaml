@@ -1,4 +1,4 @@
-# Example rule set for identifying missing CALM control declarations.
+# Historical example from before threat-driven mapping. Retired as an MVP fixture.
 # The requirement URLs are placeholders. Configuration checks read only the
 # matched requirement entry's inline config and assess declared evidence.
 # A missing applicability field means applicability is undetermined.
