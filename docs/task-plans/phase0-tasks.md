@@ -10,7 +10,7 @@ Review US-01 through US-05 with maintainers. Confirm the compliance extension bo
 
 ## 0.2 Pin the catalog and review the initial mappings
 
-Confirm the exact CCC release and first rule-set version. Review CALMGuard’s guidance against that release. For each accepted mapping, record the STRIDE threat, CCC requirement ID and name, applicability condition, accepted requirement URLs, permitted control scope, and remediation guidance. Identify conditions that can return **Undetermined** when a required field is missing.
+Confirm the exact CCC release and first rule-set version. For each accepted mapping, record the STRIDE threat, CCC requirement ID and name, applicability condition, permitted control scope, and remediation guidance. Identify conditions that can return **Undetermined** when a required field is missing.
 
 **Done when** the reviewer approves the catalog and mapping table, and each applicability check traces to an accepted mapping. Include **Undetermined** cases only where an approved rule can produce them.
 

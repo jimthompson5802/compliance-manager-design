@@ -1,109 +1,118 @@
 # Proposed implementation plan for #4017
 
-Implement US-01 through US-05 in `calm-hub-extensions/compliance` using the existing CALM Hub extension points. Store reports, threat findings, and publication progress through Hub’s decorator API. The compliance extension validates its decorator payloads for the MVP. Use one STRIDE assessment per architecture version and one pinned CCC catalog release. Use a writable Hub build with the decorator storage layout from ADR 0020.
+Implement US-01 through US-06 in `calm-hub-extensions/compliance` using the existing CALM Hub extension points. Store reports and threat findings through Hub's decorator API. Use one STRIDE assessment per architecture version and one pinned CCC release. Use a writable Hub with the decorator storage layout from ADR 0020.
 
-Use the [proposed design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md) for the release checkpoints below. See the [other persona stories](4017-compliance-user-stories-other-personas.md) for CLI/MCP commands, and [potential UI updates](potential-update-calm-hub-ui.md) for follow-up Hub UI work.
+See the [design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md). The [other persona stories](4017-compliance-user-stories-other-personas.md) cover CLI and MCP commands. [Potential UI updates](potential-update-calm-hub-ui.md) covers follow-up Hub UI work.
 
 ## Phase 0 — Agree on the MVP and fixtures
 
-1. Obtain maintainer agreement and name an implementation owner and a rule-set reviewer and maintainer. Confirm the proposed FINOS Common Cloud Controls (CCC) catalog release, initial STRIDE-to-CCC mappings, and first rule-set version. Review CALMGuard’s framework guidance against that catalog. Reuse an applicability check only when a reviewed threat mapping calls for it. Defer the **Undetermined** result until a shipped mapping can encounter a missing field it needs to determine applicability.
-2. Use the compliance designer tab for node and relationship inspection and the existing decorator view for threat badges. Include the Submit Payment STRIDE assessment and a version with no declared controls.
-3. Prepare a writable Hub demo namespace with two versions of a sample architecture and a second architecture. Give each fixture version its own STRIDE assessment. Use the reviewed STRIDE-to-CCC mappings for both checkpoints.
-   - **Phase 1** — Include applicable and explicitly inapplicable elements, a relationship target, an unmapped threat, and a missing-field case for each shipped applicability condition that can be undetermined.
-   - **Phase 2** — Include a control that matches at a permitted scope and applicable elements with no matching control. Include controls with an unrecognized requirement URL or a disallowed scope. Prepare authorized, read-only, and denied callers for access checks.
-   - Keep one architecture version without a saved report for later designer checks.
+1. Get maintainer agreement. Name an implementation owner and a rule-set reviewer. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
+2. Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
+3. Prepare control requirement schemas in Hub: some that fit the mappings, and none for at least one threat.
+4. Cover these cases:
+   - **Declared:** a control at a permitted scope.
+   - **Reuse existing:** a Hub schema exists but is not declared.
+   - **Define new:** no Hub schema fits.
+   - **Unmapped:** a threat with no mapping.
+   - **Undetermined:** a missing field for each shipped applicability condition that can be undetermined.
+   - **Not applicable:** an explicit mismatch.
+   - A relationship target.
+   - An unrecognized requirement URL and a disallowed scope.
+   - Authorized, read-only and denied callers.
+5. Keep one version with no saved report.
 
-**Verify before implementation** — Review the agreed scope, named owners, pinned catalog and rule-set identifiers, and the expected result for each fixture element.
+**Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
 
-## Phase 1 — Identify applicable CCC requirements
+## Phase 1 — Mapper and rule set
 
-[Other personas US-10](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result)
+[US-02](4017-compliance-user-stories.md#us-02-review-recommended-controls-by-threat)
 
-1. Define and validate an immutable rule-set format for the pinned CCC release. Include the rule-set version, requirement IDs and names, rule IDs, threat-to-requirement mappings, and applicability conditions. Package the reviewed initial rules.
-2. Given the exact CALM document, a validated STRIDE assessment, and the pinned rule set, select candidate CCC requirements for each threat. Evaluate each candidate only against the nodes and relationships named by that threat and only against the conditions its mapping requires.
-3. Report **Applicable** or **Not applicable** for each candidate requirement and affected element. If a shipped rule needs a field that is missing, report **Undetermined** and name the field. Keep threats with no configured CCC mapping visible as **Unmapped**.
-4. Order results consistently by threat. Include the source assessment and revision, flow, affected CALM IDs, matched architecture signals, framework release, mapper version, rule-set identity, and architecture and rule-set digests. Advance the mapper version when evaluation behavior changes.
+1. Define and validate an immutable rule-set format. Include the rule-set version, CCC objectives, requirement IDs and names, accepted requirement URLs, recommended scope, applicability conditions, and guidance. Package the reviewed initial rules.
+2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the set of requirement URLs known to Hub. Evaluate each threat only against the elements it names.
+3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, and matched signals. Change the mapper version when behaviour changes.
 
-**Verify applicability** — Run the fixtures twice with AI disabled. Compare the requirements, applicability results, evidence, and ordering. Cover node and relationship targets, matches and explicit mismatches for shipped conditions, and an unmapped threat. If a shipped rule can return **Undetermined**, verify that the report identifies the affected element and missing field, including when the same requirement applies to another element.
+**Verify the mapper** — Run the fixtures twice with AI disabled. Compare outcomes, evidence and ordering. Cover node and relationship targets and every outcome in phase 0. Verify that an **Undetermined** element stays visible when another element matches.
 
-## Phase 2 — Install the sidecar, enforce caller access, and check control coverage
+## Phase 2 — Thin end-to-end slice
 
-[Architect US-01](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version)
+[US-01](4017-compliance-user-stories.md#us-01-run-the-analysis-for-an-architecture-version) · [US-06](4017-compliance-user-stories.md#us-06-see-threat-findings-on-the-diagram)
 
-1. Scaffold the sidecar and register a minimal `compliance/extension.json` with `hubApi: 0`. Install it at Hub startup using the tutorial's extension directory, backend URL, signing keys, and JWKS setup. Prove a namespaced route through the Hub proxy before wiring in the mapper.
-2. Verify signed Hub assertions on every route using Hub's JWKS. Bind the assertion to the configured Hub and extension, route and scope, namespace, request method, path, query, and body. Enforce token lifetime and single use of the request ID.
-3. Define a namespaced write route for runs and read routes for reports. Use `callerPermissions` where the run route also needs to check read access. Validate inputs for every caller. Check that the caller can read the requested architecture version and STRIDE assessment before using least-privilege service credentials. Use the checked namespace and require an exact version. For fresh runs and normal report lookup, resolve the single STRIDE assessment linked to that version and use the pinned CCC release. Reject a fresh run with a missing, wrong-version, or ambiguous assessment. For unfinished publication, use the saved report and recheck read access to the exact version and report. Require namespace write access to resume. Validate the assessment against the [CALM STRIDE threat-model decorator standard, version 1.0](https://calm.finos.org/standards/threat-model/1.0/stride.threat-model.decorator.standard.json). Resolve `data.flow` against the selected version’s flows and each threat’s `applies-to` ID against that version’s nodes and relationships. Reject a schema violation or an unresolved reference before mapping or writing a report or finding. Identify the invalid field or unknown ID in the error.
-4. For each applicable requirement, use the reviewed rule set to match declared controls by `requirement-url` at a permitted scope. Report **Mapped** when a control matches and **Gap** when none does. Keep **Undetermined** visible even when another element has a matching control. See [US-10](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result) for matching rules.
-5. Connect the run route once authorization, exact-version retrieval, and control coverage checks work. Use the run form’s `submission` as the run ID within the checked namespace and exact version. On retry, check the original run before mapping or writing. Add a resume operation that uses the original run ID independently of the resume form’s `submission` and checks caller access again. Use a fresh signed Hub request for each call. Define consistent errors for assessment validation, inaccessible targets, mapping failures, and an unfinished publication that blocks a fresh run. Exercise the routes on an authenticated Hub so the tests cover real caller permissions.
+Goal: one happy-path run on Submit Payment, from the designer to badges on the diagram.
 
-**Verify control coverage** — Run the coverage fixtures twice with AI disabled and compare statuses, ordering, scoped control references, and gaps. Cover recognized and unrecognized requirement URLs and permitted and disallowed scopes. Where supported, verify that an **Undetermined** target and its missing field remain visible when another target has a matching control.
+1. Scaffold the sidecar and `compliance/extension.json` with `hubApi: 0`. Install it at Hub startup and prove a namespaced route through the proxy.
+2. Verify the signed Hub assertion on every route. This is the security boundary, so it ships in the slice.
+3. Add a **Run compliance analysis** form on the exact version on screen. The run route does these steps:
+   - Check that the caller can read the version and its assessment.
+   - Resolve the one linked assessment and validate it.
+   - Read Hub's control requirement schemas.
+   - Call the phase 1 mapper.
+4. Reserve `compliance-report` and `compliance-threat-finding` for the service principal. Validate both payloads. Save the report. Upsert findings by threat. Register **Threat findings**: `identified` is amber and `retired` is hidden.
+5. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
 
-**Verify the integration boundary** — Restart Hub and confirm it discovers `compliance`. Run against an explicit fixture version via the proxy. Confirm read-only and denied callers cannot run it. Reject missing, wrong-version, and ambiguous assessments. Keep the fixture’s target version correct and test a schema violation, an unknown flow ID, an unknown affected node ID, and an unknown affected relationship ID separately. Verify that each invalid input produces an error that identifies the field or ID and that rejected requests write no report or decorator. Check rejection of invalid assertions, the extension audit entry for a run, and configured request limits.
+Left out of the slice: paging, element filtering, drafts, the size check, the writer-metadata check, the lock, and detailed errors for invalid input.
 
-## Phase 3 — Save reports and publish threat findings
+**Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram and the tab lists each threat's outcomes. Rerun and confirm that no findings are duplicated.
 
-[Architect US-05](4017-compliance-user-stories.md#us-05-see-threat-findings-on-the-architecture-diagram) · [Decorator storage and validation](4017-proposed-design.md#decorator-storage-and-validation)
+> Do not deploy the slice to a shared Hub. It writes before the size and writer checks exist. Finish phase 3 first.
 
-1. Define and validate the extension-owned schemas for reports, threat findings, and publication progress. Use a writable Hub. Reserve `compliance-report` for the Compliance Manager service principal in Hub configuration. Save one report per run with the canonical target for the exact version. Query Hub by namespace, type, and target. Require the exact canonical version target in every report and progress record the sidecar uses, including a report fetched by ID. Hub also returns architecture-wide decorators for a version query. Require Hub-owned `createdBy` and `updatedBy` to match the service principal before using a report, including records from before the reservation. Match verified reports using the assessment ID resolved for that version and the pinned CCC release. Enforce caller access and return the most recently saved match by persisted save order, with the report’s Hub decorator ID as a stable tie-breaker. Retain earlier reports for run recovery and retries. Compare the stored assessment revision, input digests, and mapper version with the current ones to detect stale results.
-2. Reserve `compliance-threat-finding` for the Compliance Manager service principal in Hub configuration. Give the principal namespace write access where it publishes. Register **Threat findings** to match that type, map `identified` to amber, and hide `retired`. Publish one current finding per threat and exact architecture version. Include the source assessment and threat references and that threat’s exact CALM IDs in top-level `applies-to`. Include threats with no declared controls or framework mapping.
-3. Deploy one active sidecar per Hub. Serialize work for the exact architecture version and check stored progress before starting a run. Keep progress unreserved and update it in place. Require both Hub writer fields to match the service principal before using progress. Ignore progress created by other principals. If a different principal updated identifiable service-created progress, show a recovery error and block resume and fresh runs for that version. After mapping succeeds, check that the complete report decorator is at most 1 MiB of UTF-8 JSON. Reject an oversized report before recording intent. For a report that fits, record publication intent in a compact progress decorator with the run ID. Save the report with that ID, then update progress with the report's Hub decorator ID before writing findings. Recover a missing report link by looking up the exact version and run ID. If the report was never saved and the sidecar can confirm that outcome, close the run as failed and allow a fresh run.
-4. Resume from verified progress and its verified saved report. Confirm the report matches the exact architecture version and run ID even if the assessment was replaced, removed, or is now ambiguous. Use the run ID to reconcile report and progress creates and the stable threat identity to reconcile finding creates. If a create's outcome is still unknown, keep publication incomplete until it can be confirmed. A retry of a completed run returns the saved result without writing findings. Update changed findings by their current Hub record ID and skip unchanged findings. Replace the affected IDs for retained threats and set resolved or removed threats to `retired`. Track the new current ID Hub returns for an update. Save the completion status after confirming all intended changes. Show **Published** only after Hub accepts that update. The diagram can show partial results until publication finishes and the diagram refreshes.
-5. Handle [report size and write failures](4017-proposed-design.md#report-size-and-write-failures) using Hub’s error details. If Hub rejects a write before report save, confirm that the report is absent and close any saved intent as failed. If closing the intent fails, reconcile and close it on the next authorized attempt before starting a fresh run. After report save, keep the report and recover from the last saved progress on resume, even if Hub rejected a progress update.
+## Phase 3 — Harden the run and publication
 
-**Verify persistence and recovery** — Confirm that the service principal can publish and retire findings with namespace write access and that Hub refuses direct finding writes from an unlisted namespace writer. For Submit Payment with no declared controls, verify replay, tampering, and flooding on Mobile App → API Gateway, replay and flooding on API Gateway, and card data exposure on Payments DB. Remove API Gateway from replay’s affected IDs and rerun. After refresh, replay remains on the relationship and flooding remains on API Gateway. Remove replay from the assessment and verify that replay clears from the relationship. Open the saved report with read access and confirm that publication stays unchanged.
+1. **Input checks.** Name the invalid field or unknown ID in each error. Reject a missing, wrong-version or ambiguous assessment, a schema violation, and an unknown flow, node or relationship ID. Write nothing on a rejection.
+2. **Access.** Bind the assertion to the Hub, extension, route, scope, namespace, method, path, query and body. Enforce its lifetime and single use of the request ID. Use `callerPermissions` where the run route also needs read access.
+3. **Writers.** Check `createdBy` and `updatedBy` on every report, including reports created before the reservation. Return the latest matching report by save order, with the decorator ID as a tie-breaker.
+4. **Size and failures.** Check that the serialized report is at most 1 MiB before any write. Add a lock per exact version. Return a consistent error for validation, access, mapping, size and write failures.
+5. **Retirement.** Set findings for removed threats to `retired`. Replace `applies-to` for a retained threat, so elements a threat no longer names are cleared.
 
-**Verify writer checks** — Use a namespace writer other than the service principal. Confirm that Hub refuses direct report creates and updates. Verify that reports from before the reservation with incorrect or missing writer metadata are excluded from report lookup and recovery. Confirm that progress created by the other writer does not block a fresh run, supply resume inputs, or mark a report **Published**. In a separate case, have that writer edit genuine progress. Verify that the tab shows a recovery error and that the sidecar blocks resume and fresh runs for the affected version without writing findings. Reject a progress link to a report with the wrong version or run ID. Verify normal publication and resume with service-written records.
+**Verify the integration boundary** — Restart Hub and confirm it finds `compliance`. Run on a fixture version through the proxy. Confirm that read-only and denied callers cannot run. Test each invalid input separately: a missing, wrong-version and ambiguous assessment, a schema violation, and an unknown flow, node and relationship ID. Verify that each error identifies the field or ID and that no report or finding is written. Check rejection of invalid assertions, the audit entry, and request limits.
 
-**Verify interrupted publication**
+**Verify publication** — For Submit Payment with no declared controls, check these findings:
+- Replay, tampering and flooding on Mobile App → API Gateway.
+- Replay and flooding on API Gateway.
+- Card data exposure on Payments DB.
 
-- Lose the response after Hub accepts a finding create. Restart the sidecar and check for **Publication incomplete** and the partial-results warning. Confirm that a fresh run for that version is deferred and that another version can proceed. Resume and verify one current finding per threat, stale results cleared, **Published** status, and the full set on the next diagram refresh.
-- Stop the sidecar after saving the report and before recording its Hub ID in progress. Resume and verify that the original report is linked and reused. Repeat with an assessment edit after the interruption and verify that resume uses the saved report.
-- For Submit Payment, publish run A, edit the assessment without changing its ID, then save run B and interrupt its publication. Reopen the tab as a reader and verify that it shows B with **Publication incomplete** and the partial-results warning. Edit the assessment again, then resume B as a writer. When publication completes, verify that the tab shows B as both **Published** and **Stale**.
-- Interrupt publication after report save. Repeat with the assessment replaced, removed, and made ambiguous. Verify that a reader can open the unfinished report and that the tab explains the assessment change. Verify that a caller who lost write access cannot resume. Resume as an authorized writer and verify that the original report is reused. Include architecture-wide report and progress decorators and verify that the sidecar excludes them.
-- Rerun with identical inputs and verify that the latest saved report opens. Change only the mapper version and verify that the saved report displays **Stale**.
-- Complete runs A and B in order, then retry A with its original run ID. Verify that the request returns A's saved result and leaves B's findings and publication status intact.
+Then remove API Gateway from replay's affected IDs and rerun. After a refresh, replay stays on the relationship and flooding stays on API Gateway. Remove replay from the assessment and rerun. Replay clears from the relationship.
 
-**Verify report size and write failures**
+**Verify writers and failures:**
+- Confirm that Hub refuses direct report and finding writes from another namespace writer.
+- Confirm that reports with wrong or missing writer metadata are ignored.
+- Inject a write failure before the report save and verify that nothing is written.
+- Inject a failure after some findings and verify that the error shows, a rerun leaves one finding per threat, and no duplicates remain.
+- Verify the size error and that nothing is saved.
+- Start two runs on one version together and verify that they run one at a time.
 
-- Reject a serialized report over 1 MiB. Verify the size error, no report or progress record for the run, an unchanged overlay, and availability of a fresh run.
-- Inject a Hub storage write failure during intent creation and, separately, report save. In both cases, verify a write error, no saved report, and an unchanged overlay. Repeat the report-save failure with Hub also rejecting the update that closes the intent. Restore writes and verify that the next authorized mapping attempt closes the failed intent before starting a fresh run.
-- Inject a finding write failure after Hub accepts an earlier finding. Verify that the saved report opens, the tab shows **Publication incomplete**, and the diagram may show partial findings. Repeat with rejection of the report link and the final completion update. Restart the sidecar and verify the report still opens with **Publication incomplete**. Restore writes and resume each run. Verify reuse of the saved report, one current finding per threat, and **Published** only after Hub accepts the completion update.
+## Phase 4 — Complete the Compliance tab
 
-## Phase 4 — Wire the designer workflow
+[US-02](4017-compliance-user-stories.md#us-02-review-recommended-controls-by-threat) · [US-03](4017-compliance-user-stories.md#us-03-inspect-an-element)
 
-[Architect US-01](4017-compliance-user-stories.md#us-01-run-the-mapping-for-an-architecture-version) · [Architect US-02](4017-compliance-user-stories.md#us-02-review-framework-coverage-in-the-designer) · [Architect US-03](4017-compliance-user-stories.md#us-03-inspect-requirements-for-a-node-or-relationship)
+1. Replace the unpaged list with a Hub paged table, with a stable order and a fixed page size. Bound each cell. Split long details into rows so all guidance stays available.
+2. Filter by the exact selected CALM ID before paging, using the same lookup and access checks as the tab. A relationship threat shows on an endpoint only if it names that node.
+3. Show the full detail for each outcome: the Hub requirement, scope and guidance for **Reuse existing**, the objective for **Define new**, the missing field for **Undetermined**, and the missing mapping for **Unmapped**. Show **No requirements apply** only for a confirmed outcome.
+4. Keep the summary visible when a page fails, and allow a retry. Refresh the summary and table after a successful run. Check the UTF-8 size of each reply against the proxy limit.
 
-1. Add a resource-targeted **Run compliance mapping** form. Bind it to the version on screen. Show that version’s assessment and the pinned CCC release. For an unfinished publication, show its status in place of the fresh run form. For an interrupted run, offer authorized writers a **Resume publication** form bound to the original run. If publication stops after report save, return HTTP `200` with a message that the report is saved and publication is incomplete. On **Send again** after a timeout, acknowledge the same saved run so Hub refreshes the tab. If the original request is still active or the save outcome is unknown, preserve the retry path and avoid duplicate writes.
-2. Render the **Compliance** tab using Hub blocks. Use the exact architecture version from the designer-tab context. Check for verified unfinished progress before resolving the current assessment. Show that run’s saved report first and explain when it no longer represents the current assessment state. Use normal report lookup when no publication is unfinished. Defer the report picker. Show the assessment, flow, pinned CCC release, and coverage by threat. Use the progress record to show **Publishing findings**, **Publication incomplete**, or **Published** for its report. For an unfinished run with a saved report, use the run ID to identify the report if its link is missing. Show **Publication incomplete** when the sidecar is inactive for that run. Warn that the diagram may show partial results during publication or after an interruption. Show missing framework mappings, gaps, and mapped and inapplicable requirements. Where a shipped mapping can leave applicability undetermined, show **Undetermined** and the missing field for each affected element. Show **Stale** independently of publication status. Prompt for a fresh run if no publication is unfinished, there is a valid current assessment, and no report matches. Explain an assessment problem when it prevents a fresh run. Distinguish a failed run from a completed run with zero gaps. Report the size or write error. If a write failure interrupted publication after report save, tell the caller to resume after the write problem is resolved.
-3. Use a Hub paged table with a read-only findings route. Use the same report lookup and access checks as the tab, including priority for unfinished publication. Match the exact selected CALM ID before paging so endpoint findings are shown only if the threat names the endpoint. Use stable row ordering and a fixed page size. Bound cell sizes and split long details into rows as needed so all findings and remediation guidance remain available. Use Hub’s standard badge details for threat labels and statuses.
-4. Keep the summary, publication status, and recovery controls in the initial tab reply. Keep Run and Resume replies compact. Check the UTF-8 size of each serialized reply against the proxy limit for the deployment. Refresh the summary and table after a successful run or resume. If a findings page fails to load, keep the summary and recovery controls visible and let the user retry that page.
+**Verify in the browser** — Run the analysis for two architectures with their own assessments. With read access, open each report from its version and verify that selecting nodes and relationships filters the same report. Check that **Threat findings** toggles independently of **Control evaluations**. Confirm that a missing report differs from a completed report with no applicable requirements. Select an element named by an unmapped threat and one named by no mapped threat. Verify that the filtered findings show the threat and its missing mapping, even with zero requirement rows. If a shipped mapping can return **Undetermined**, confirm that selecting the affected element shows the missing field. Fail a page request and verify that the summary stays visible and the page can be retried.
 
-**Verify in the browser** — Run mapping for two architectures with their own assessments. With read access, open each report from its architecture version and verify that selecting nodes and relationships filters the same report. Check that the **Threat findings** toggle works independently of **Control evaluations**. Confirm that a missing report differs from a completed report that confirms no requirements apply to the selected element. Select an element named by an unmapped threat and by no mapped threats. Verify that the filtered findings show the threat and its missing framework mapping despite having zero requirement rows. Verify that **No requirements apply** appears only for the confirmed outcome. If a shipped mapping can return **Undetermined**, confirm that selecting the affected element shows the missing field.
+## Phase 5 — Draft a control from the tab
 
-**Verify form recovery in the browser** — Fail a finding write after report save and verify that the acknowledgment refreshes the tab to **Publication incomplete** with **Resume publication**. In a separate run, force Hub’s default 10-second timeout after report save. Select **Send again** and verify that the tab opens the original report and that no second run or report is created. In both cases, resume the saved run and verify **Published** only after Hub saves completion.
+[US-04](4017-compliance-user-stories.md#us-04-draft-a-reused-control) · [US-05](4017-compliance-user-stories.md#us-05-draft-a-new-control)
 
-## Phase 5 — Draft a control from the compliance tab
+1. For **Reuse existing**, provide a request that includes the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. Point the assistant to the existing control creation tool.
+2. For **Define new**, provide a request that includes the threat, element, objective, intended mitigation, and why no Hub schema fits. Ask for a requirement schema and configuration labelled as a proposal. The architect publishes with the assistant and the existing Hub tools.
 
-[Architect US-04](4017-compliance-user-stories.md#us-04-ask-my-assistant-to-draft-a-missing-control)
+**Verify the drafts:**
+- Automate checks on both generated requests for their required content.
+- Run both cases with one assistant configured by `calm init-ai`.
+- For **Reuse existing**, apply the draft to the test version and rerun with AI disabled. Verify that the same threat, requirement and element move to **Declared** and that the report references the new control.
+- For **Define new**, verify that the draft is labelled a proposal. After the new requirement is published to Hub and the control is added, verify that a rerun shows **Declared**.
 
-1. Provide a draft request the architect can copy into their existing assistant. Include the threat, CALM element, framework requirement, rule-set version, scope, accepted requirement URL, and configuration or evidence guidance. Include the context needed to identify a missing framework link for an unmapped threat.
-2. Direct the assistant to the existing control creation tool. The architect reviews the draft before applying it.
+## Phase 6 — Packaging and release readiness
 
-**Verify assistant handoff**
+1. Document installation and operator settings in the extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, how to publish control requirement schemas, and the assistant workflow.
+2. Install in a fresh writable Hub with the type reservations. Repeat the designer, access and writer checks. Measure representative reports against the 1 MiB decorator limit and check that Hub's decorator read permissions suit the report contents. Estimate namespace growth from saved reports and changed or retired findings. Document how a `global_admin` removes old histories. Explain that deletion removes the current record and all its revisions.
+3. Record Hub-side schema validation and run recovery as post-MVP options.
 
-- Automate checks on the generated request for a mapped gap and an unmapped threat. Check the selected threat and CALM element in both requests. For the mapped gap, check the framework requirement, rule-set version, recommended scope, requirement reference, and configuration or evidence guidance. For the unmapped threat, check that the request identifies the missing link and asks for review.
-- Run both cases manually with one coding assistant configured through `calm init-ai`. Copy each request from the Compliance tab into the assistant. For the mapped gap, verify that the draft targets the recommended scope and uses a `requirement-url` recognized by the mapping rule. Review and apply the draft to the test version. With AI disabled, rerun mapping and review the results. Verify that the same threat, requirement, and element move from **Gap** to **Mapped** and that the report references the new control.
-- Copy the unmapped threat request into the same assistant. Verify that the response identifies the missing framework link and flags it for review. If it suggests a candidate requirement, verify that it labels the candidate as a proposal and makes clear that the rule set has no accepted mapping for that threat.
+**Verify large report display** — Save a report just under the 1 MiB limit whose inline table would exceed the proxy's default 1 MiB response limit. Open it as a read-only caller through the proxy. Check the first and last pages and verify that selecting an element filters the findings across pages. Fail a page request and verify that the summary stays visible and the page can be retried.
 
-## Phase 6 — Verify packaging and release readiness
-
-1. Document installation and operator settings in the compliance extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar requirement, publication recovery, and the assistant workflow.
-2. Install the extension in a fresh writable Hub with the report and finding reservations. Repeat the designer, access, and decorator writer checks. Measure representative reports against Hub’s 1 MiB decorator limit and verify that Hub’s decorator read permissions suit the report contents. Estimate namespace growth from saved reports and full revisions of changed or retired findings. Use the estimate for storage planning and document how a `global_admin` can remove histories that are no longer needed. Explain that deletion removes the current record and all its revisions. Preserve the report and progress record for any unfinished run.
-3. Record Hub-side schema validation as a possible post-MVP change. Revisit it if Hub needs to enforce the compliance schemas for writes from any client.
-
-**Verify large report display** — Save a report just under the 1 MiB decorator limit whose inline table would exceed the proxy’s default 1 MiB response limit. Open it as a read-only caller through the Hub proxy with the default limit. Check the first and last pages and verify that selecting a node or relationship filters the findings across pages. Fail a page request and verify that the summary and publication status stay visible and the page can be retried. For an unfinished run, check that an authorized writer can still use **Resume publication**.
-
-**Verify release readiness** — Review the clean-install demo, storage measurements, and results from the prior checkpoints.
+**Verify release readiness** — Review the clean-install demo, the storage measurements, and the results from the earlier checkpoints.
 
 ## CALM Hub references
 
