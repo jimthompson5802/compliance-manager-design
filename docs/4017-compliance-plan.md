@@ -4,6 +4,16 @@ Implement US-01 through US-06 in `calm-hub-extensions/compliance` using the exis
 
 See the [design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md). The [other persona stories](4017-compliance-user-stories-other-personas.md) cover CLI and MCP commands. [Potential UI updates](potential-update-calm-hub-ui.md) covers follow-up Hub UI work.
 
+## Local build and test
+
+Build and test locally. Do not publish an image.
+
+- **Unit tests:** `npm test --workspace calm-hub-extensions/compliance -- --coverage`.
+- **Image:** From the repository root, run `docker build -f calm-hub-extensions/compliance/Dockerfile -t finos/calm-hub-compliance .`. It is available after the phase 2 scaffold. Do not add the extension to `docker-publish-calm-hub-extensions.yml`.
+- **Hub:** Run Hub from source with MongoDB (`calm-hub/local-dev/docker-compose.yml`) and `-Dquarkus.profile=proxy-auth`. Hub trusts the `Remote-User` header, so no identity provider is needed. The `no-auth` and `standalone` profiles cannot test the access and writer checks.
+- **Test actors:** A bootstrap `GLOBAL` admin (create it in `no-auth`, then restart in `proxy-auth`), a writer, a read-only user, a denied user, and the service account `compliance-service`.
+- **Setup script:** Phase 0 adds a script that creates the actors and their grants and loads the fixtures.
+
 ## Phase 0 — Agree on the MVP and fixtures
 
 1. Get maintainer agreement. Name an implementation owner and a rule-set reviewer. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
@@ -21,6 +31,15 @@ See the [design](4017-proposed-design.md) and [architect stories](4017-complianc
    - An unrecognized requirement URL and a disallowed scope.
    - Authorized, read-only and denied callers.
 6. Keep one version with no saved report.
+7. Set up the package and tooling:
+   - Rename the package to `@finos/calm-hub-compliance`. Regenerate the lockfile as `AGENTS.md` requires.
+   - Add `eslint.config.mjs` and a `lint` script. Fix lint errors only in code that stays.
+   - Add `vitest.config.ts` with an 80% coverage threshold.
+   - Check that the workspace is registered for `scripts/calm-schema-compat.mjs`.
+
+   Do these later, in phase 2, because they need a running service: tsup, `Dockerfile`, `extension.json`, the build workflow matrix, the Java manifest test case, and the extensions README table row.
+8. Add a local test environment script. It starts MongoDB and Hub in `proxy-auth`, creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
+9. Use the script to settle two open questions: the principal name that `no-auth` gives a write, and whether the audit log records the `Remote-User` value. Reserved writers are named by that principal.
 
 **Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
 
@@ -31,6 +50,8 @@ See the [design](4017-proposed-design.md) and [architect stories](4017-complianc
 1. Define and validate an immutable rule-set format. Include the rule-set version, the CCC threats for each assessed threat, CCC objectives, requirement IDs and names, recommended scope, applicability conditions, an optional preferred schema URL, and guidance. Package the reviewed initial rules.
 2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the Hub control requirement schemas with the CCC IDs they declare. Evaluate each threat only against the elements it names. **Declared** means a matching control exists. The mapper does not check configuration values.
 3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, matched signals, and matched schema URLs. Change the mapper version when behaviour changes.
+4. Replace the old model. Delete `rule-mapper.ts` and its spec, `framework-mappings.ts`, `demo.ts`, `demo2.ts`, `demo-report.ts`, `demo.spec.ts` and `fixtures/threat-model/record-audit-event.mappings.yaml`. Keep `readAssessment` in `threat-model.ts`, and remove the demo report code. Keep `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` as a parked file, and say in the README that nothing uses it.
+5. Add an offline runner that applies the mapper to the fixtures and prints the outcomes. It replaces the old demos and needs no Hub.
 
 **Mapping chain.** The rule set builds on three fixture files. Each assessed threat goes through three steps:
 
@@ -54,15 +75,16 @@ Two gaps need work in this phase:
 Goal: one happy-path run on Submit Payment, from the designer to badges on the diagram.
 
 1. Before the mapper work depends on it, publish one schema that has `framework-mappings` to the `demo-common-cloud-controls` domain. Confirm that Hub stores it and returns it unchanged. If Hub rejects it, choose another field that Hub accepts.
-2. Scaffold the sidecar and `compliance/extension.json` with `hubApi: 0`. Install it at Hub startup and prove a namespaced route through the proxy.
+2. Scaffold the sidecar on the `c4` extension. Add `extension.json` with `hubApi: 0`, `main.ts`, `server.ts`, `problem.ts`, `identity.ts` (copied from `c4`), a tsup config, a `Dockerfile` and the extension README. At start-up the sidecar copies its manifest into an export folder that Hub reads, as `c4` does. Install it at Hub startup and prove a namespaced route through the proxy. Settings: the Hub URL and issuer, the export folder, the domain list, and the credentials for Hub writes (the `Remote-User` header locally, a bearer token in production). Test this phase under `proxy-auth`, because step 5 reserves the decorator types.
 3. Verify the signed Hub assertion on every route. This is the security boundary, so it ships in the slice.
 4. Add a **Run compliance analysis** form on the exact version on screen. The run route does these steps:
    - Check that the caller can read the version and its assessment.
    - Resolve the one linked assessment and validate it.
    - Read control requirement schemas and the CCC IDs they declare from the configured domain list. **Declared** reads the exact version the architecture references. **Reuse existing** reads the latest version of each control.
    - Call the phase 1 mapper.
-5. Reserve `compliance-report` and `compliance-threat-finding` for the service principal. Validate both payloads. Save the report. Upsert findings by threat. Register **Threat findings**: `identified` is amber and `retired` is hidden.
+5. Reserve `compliance-report` and `compliance-threat-finding` for the service principal, and check the Hub start-up log line that lists each reserved type. Validate both payloads. Save the report. Upsert findings by threat. Hub gives an update of a reserved type a new decorator ID, so look up the current ID before each upsert. Register **Threat findings**: `identified` is amber and `retired` is hidden.
 6. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
+7. Finish the extension files that the extensions README requires: add the extension to the matrix of `build-calm-hub-extensions.yml` before the pull request, add a case to `TestExtensionManifestLoaderShould`, and add a row to the README table. Do not change the publish workflow. Confirm that `docker build` works locally.
 
 Left out of the slice: paging, element filtering, drafts, the size check, the writer-metadata check, the lock, and detailed errors for invalid input.
 
@@ -73,12 +95,21 @@ Left out of the slice: paging, element filtering, drafts, the size check, the wr
 ## Phase 3 — Harden the run and publication
 
 1. **Input checks.** Name the invalid field or unknown ID in each error. Reject a missing, wrong-version or ambiguous assessment, a schema violation, and an unknown flow, node or relationship ID. Write nothing on a rejection.
-2. **Access.** Bind the assertion to the Hub, extension, route, scope, namespace, method, path, query and body. Enforce its lifetime and single use of the request ID. Use `callerPermissions` where the run route also needs read access.
+2. **Access.** Bind the assertion to the Hub, extension, route, scope, namespace, method, path, query and body. Enforce its lifetime and single use of the request ID. Use `callerPermissions` where the run route also needs read access. Start from the `jti`, `htm`, `htp` and `bdh` checks of the `c4` verifier.
 3. **Writers.** Check `createdBy` and `updatedBy` on every report, including reports created before the reservation. Return the latest matching report by save order, with the decorator ID as a tie-breaker.
 4. **Size and failures.** Check that the serialized report is at most 1 MiB before any write. Add a lock per exact version. Return a consistent error for validation, access, mapping, size and write failures.
 5. **Retirement.** Set findings for removed threats to `retired`. Replace `applies-to` for a retained threat, so elements a threat no longer names are cleared.
 
 **Verify the integration boundary** — Restart Hub and confirm it finds `compliance`. Run on a fixture version through the proxy. Confirm that read-only and denied callers cannot run. Test each invalid input separately: a missing, wrong-version and ambiguous assessment, a schema violation, and an unknown flow, node and relationship ID. Verify that each error identifies the field or ID and that no report or finding is written. Check rejection of invalid assertions, the audit entry, and request limits.
+
+Use the local test actors for these checks. Call the routes through the Hub extension proxy with each `Remote-User`:
+
+| Check | Actor |
+|---|---|
+| A run completes | Writer |
+| A run is refused | Read-only user, denied user |
+| Direct report and finding writes are refused (`403`) | A user with namespace `write` who is not a reserved writer |
+| Invalid, replayed or altered assertions are refused | Calls made directly to the sidecar |
 
 **Verify publication** — For Submit Payment with no declared controls, check these findings:
 - Replay, tampering and flooding on Mobile App → API Gateway.
@@ -89,7 +120,8 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 
 **Verify writers and failures:**
 - Confirm that Hub refuses direct report and finding writes from another namespace writer.
-- Confirm that reports with wrong or missing writer metadata are ignored.
+- Confirm that reports with wrong or missing writer metadata are ignored. Create a report as an ordinary user before the reservation, restart Hub with the reservation, and confirm that the report is ignored. A reservation does not vouch for earlier decorators of the type.
+- The failure, lock and size checks below use a mocked Hub client. They need no real Hub.
 - Inject a write failure before the report save and verify that nothing is written.
 - Inject a failure after some findings and verify that the error shows, a rerun leaves one finding per threat, and no duplicates remain.
 - Verify the size error and that nothing is saved.
@@ -124,10 +156,40 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 1. Document installation and operator settings in the extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the assistant workflow.
 2. Install in a fresh writable Hub with the type reservations, and run the setup script. Repeat the designer, access and writer checks. Measure representative reports against the 1 MiB decorator limit and check that Hub's decorator read permissions suit the report contents. Estimate namespace growth from saved reports and changed or retired findings. Document how a `global_admin` removes old histories. Explain that deletion removes the current record and all its revisions.
 3. Record Hub-side schema validation and run recovery as post-MVP options.
+4. Document the service account for a production Hub in the `secure` profile (an OIDC client). Give it `write` on the namespace and `read` on the control domains, and name it as the writer of both reserved types. Read the Hub OIDC documentation first. Local tests do not cover this path.
 
 **Verify large report display** — Save a report just under the 1 MiB limit whose inline table would exceed the proxy's default 1 MiB response limit. Open it as a read-only caller through the proxy. Check the first and last pages and verify that selecting an element filters the findings across pages. Fail a page request and verify that the summary stays visible and the page can be retried.
 
 **Verify release readiness** — Review the clean-install demo, the storage measurements, and the results from the earlier checkpoints.
+
+## Modules by phase
+
+Paths are in `calm-hub-extensions/compliance/`. "Proposed" means that the name is not agreed.
+
+| Phase | Module | Action | Change |
+|---|---|---|---|
+| 0 | `src/publish-demo-controls*.ts`, spec, fixtures, README | Done | Demo schemas, three architectures, publish script |
+| 0 | `fixtures/controls-req-framework/`, `fixtures/ccc-rules/` | Update | One requirement fixture set. One base rules file |
+| 0 | Fixture version with no saved report | Create | The no-report case |
+| 0 | `package.json`, `eslint.config.mjs`, `vitest.config.ts` | Update, create | Rename, lint, coverage threshold |
+| 0 | Local test environment script (proposed) | Create | Stack, actors, grants, fixtures |
+| 1 | `src/rule-set.ts` and spec | Create | Rule-set types and validator |
+| 1 | `fixtures/ccc-rules/` reviewed rule set | Create | Reviewed initial rules, with the objective-to-requirement link |
+| 1 | `src/mapper.ts` and spec | Create | Pure mapper, six outcomes |
+| 1 | `src/offline-report.ts` (proposed) | Create | Offline runner |
+| 1 | `src/inputs.ts`, `src/threat-model.ts` | Update | Drop `ruleSetInput` and the demo report. Keep `readAssessment` |
+| 1 | `src/rule-mapper.ts`, `src/framework-mappings.ts`, `src/demo*.ts`, `src/demo-report.ts`, `src/demo.spec.ts`, `record-audit-event.mappings.yaml` | Delete | Old model |
+| 1 | `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` | Keep | Parked |
+| 2 | `extension.json`, `src/main.ts`, `server.ts`, `problem.ts`, `identity.ts`, tsup config, `Dockerfile`, README | Create | Sidecar scaffold, from `c4` |
+| 2 | `src/hub-client.ts`, `run.ts`, `report.ts`, `findings.ts`, `payload-schemas.ts`, `blocks.ts` (proposed) | Create | Run route, report and findings, basic tab |
+| 2 | Build workflow matrix, Java manifest test, extensions README | Update | Required by the extensions README. No publish workflow |
+| 3 | `src/identity.ts`, `run.ts`, `report.ts`, `findings.ts`, `problem.ts` | Update | Access, writers, size, retirement, errors |
+| 3 | `src/lock.ts` (proposed) | Create | Lock for each version |
+| 4 | `src/page.ts` (proposed) | Create | Paged read route |
+| 4 | `src/blocks.ts`, `report.ts` | Update | Paged table, filter, outcome detail, retry |
+| 5 | `src/drafts.ts` (proposed) | Create | Draft requests |
+| 5 | `src/blocks.ts` | Update | Draft requests in the tab |
+| 6 | README, `docs/docs/` | Update | Operator and install docs |
 
 ## CALM Hub references
 
