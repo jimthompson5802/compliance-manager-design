@@ -16,7 +16,7 @@ As an architect, I want to run compliance analysis from a threat-model assessmen
 - If the mapping fails, the designer shows an error and distinguishes the failure from a completed run with no gaps. If the version has an unfinished publication, the designer shows its status and defers a new run until it completes. I can still run mapping for other versions.
 - If the report exceeds the 1 MiB limit, I see a size error and can start a fresh run. If namespace capacity prevents the report from being saved, I see a capacity error and can try a fresh run after an operator frees space. In both cases, the diagram stays as it was.
 
-[CALMGuard Analyze button](../calm-guard/src/components/dashboard/analyze-button.tsx)
+[CALMGuard Analyze button](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/components/dashboard/analyze-button.tsx)
 
 See [threat-model validation](4017-compliance-user-stories-other-personas.md#us-40-review-a-threat-model-against-the-framework) and [mapping rules and reproducibility](4017-compliance-user-stories-other-personas.md#us-10-reproduce-and-explain-a-mapping-result).
 
@@ -28,7 +28,7 @@ As an architect, I want to review coverage by threat for the architecture versio
 - An applicable requirement with no matching control appears as a gap. The tab distinguishes gaps, mapped requirements, and requirements that do not apply. If a reviewed mapping needs an architecture field to determine applicability and that field is missing, the tab shows **Undetermined** for the affected element and identifies the missing field. It shows configuration results separately from coverage, including failed checks, insufficient evidence, and unevaluated external configuration.
 - The Compliance tab opens the most recently saved report that matches the exact architecture version on screen, its assessment, and the pinned CCC release. If no report matches, it prompts me to run the analysis. I can open the report with read access. Selecting earlier reports is follow-up work.
 
-[CALMGuard control matrix](../calm-guard/src/components/dashboard/control-matrix.tsx)
+[CALMGuard control matrix](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/components/dashboard/control-matrix.tsx)
 
 ## US-03 Inspect requirements for a node or relationship
 
@@ -38,7 +38,7 @@ As an architect, I want to see the requirements and gaps for a selected node or 
 - The selected element shows the threats that name it and the related control findings. A threat on a relationship appears on an endpoint only if the threat also names that node.
 - When a completed mapping confirms that no requirements apply to an element, the panel says so. If applicability is **Undetermined**, the panel shows which field is missing. If there is no saved report for the architecture version on screen, the tab prompts me to run the analysis.
 
-[CALMGuard architecture graph](../calm-guard/src/components/graph/architecture-graph.tsx) · [Hub extension points](../docs/docs/calm-hub/extension-points.md)
+[CALMGuard architecture graph](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/components/graph/architecture-graph.tsx) · [Hub extension points](https://calm.finos.org/calm-hub/calm-hub-extension-points/#designer-tab)
 
 ## US-04 Ask my assistant to draft a missing control
 
@@ -49,7 +49,7 @@ As an architect, I want to use my existing AI assistant to propose a CALM contro
 - When I start from a threat finding with a mapped gap, the proposal identifies the threat and the requirement it addresses. If the threat has no framework mapping, the assistant identifies the missing link for review.
 - I can run the mapping and review its results with AI disabled. I use my own assistant when I want a proposal.
 
-[CALMGuard remediator](../calm-guard/src/lib/agents/calm-remediator.ts) · [CALM control creation tool](../calm-ai/tools/control-creation.md)
+[CALMGuard remediator](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/lib/agents/calm-remediator.ts) · [CALM control creation tool](https://github.com/finos/architecture-as-code/blob/main/calm-ai/tools/control-creation.md)
 
 ## US-05 See threat findings on the architecture diagram
 

@@ -11,7 +11,7 @@ As a compliance reviewer, I want to trace each result to a versioned rule, so th
 - For a matched requirement entry, the mapper checks inline `config` using the pinned rules. It uses `requirement-url` as a match key and records an external `config-url` as unevaluated without fetching it. The saved report identifies the exact architecture version, assessment revision, framework release, and mapping and rule-set versions. The same inputs yield the same results with AI disabled.
 - Tests cover a matching control, an applicable element with no matching control, passing and failing inline values, missing inline evidence, external-only configuration, and matches and explicit mismatches for each shipped applicability condition. If a shipped condition can be undetermined, tests also verify that the report identifies the affected element and missing field.
 
-[CALMGuard compliance mapper](../calm-guard/src/lib/agents/compliance-mapper.ts) · [CALMGuard deterministic pre-check](../calm-guard/src/lib/learning/pre-check.ts)
+[CALMGuard compliance mapper](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/lib/agents/compliance-mapper.ts) · [CALMGuard deterministic pre-check](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/lib/learning/pre-check.ts)
 
 ## US-20 Store control results for the diagram and other tools
 
@@ -21,7 +21,7 @@ As a platform engineer, I want control evaluations saved with the architecture v
 - After reopening that version, an authorized reader can retrieve the saved decorators. The built-in overlay draws the applicable control results on their diagram elements.
 - Hub reserves `control-evaluation` for the configured extension writer and rejects writes for that type from other principals. Requirements with no matching control appear in the mapping views without a control evaluation decorator.
 
-[CALMGuard control results](../calm-guard/src/lib/agents/compliance-mapper.ts) · [Hub control evaluations](../docs/docs/working-with-calm/calm-hub.md#control-evaluations) · [Hub decorator writer settings](../docs/docs/calm-hub/mcp-and-api.md)
+[CALMGuard control results](https://github.com/finos/architecture-as-code/blob/812cc00f70021ae6c60fdfbfaa366626fd4c2a5f/calm-guard/src/lib/agents/compliance-mapper.ts) · [Hub control evaluations](https://calm.finos.org/working-with-calm/calm-hub/#control-evaluations) · [Hub decorator writer settings](https://calm.finos.org/calm-hub/calm-hub-mcp-api/#decorator-write-rules)
 
 ## US-30 Run the same mapping through CLI and MCP
 
@@ -31,7 +31,7 @@ As a CI engineer, I want to run the Hub mapping through CLI or MCP, so that an e
 - An authorized caller supplies an explicit architecture version, its STRIDE assessment, and a supported control framework release. CCC is the only framework accepted in the first release. The same inputs and rule-set version produce the same threat findings, requirements, control references, and gaps as the designer.
 - Both interfaces reject a missing or invalid assessment, a version mismatch, an unsupported framework release, or a request the caller cannot access.
 
-[Issue #4017 extension commands](https://github.com/finos/architecture-as-code/issues/4017) · [Hub extension points](../docs/docs/calm-hub/extension-points.md)
+[Issue #4017 extension commands](https://github.com/finos/architecture-as-code/issues/4017) · [Hub extension points](https://calm.finos.org/calm-hub/calm-hub-extension-points/#commands)
 
 ## US-40 Review a threat model against the framework
 

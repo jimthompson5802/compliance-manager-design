@@ -2,7 +2,7 @@
 
 Implement US-01 through US-05 in `calm-hub-extensions/compliance` using the existing CALM Hub extension points. Store reports, threat findings, and publication progress through Hub’s decorator API. The compliance extension validates its decorator payloads for the MVP. Use one STRIDE assessment per architecture version and one pinned CCC catalog release.
 
-Use the [approved design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md) for the release checkpoints below. See the [other persona stories](4017-compliance-user-stories-other-personas.md) for control-evaluation publication and CLI/MCP commands, and [potential UI updates](potential-update-calm-hub-ui.md) for follow-up Hub UI work.
+Use the [proposed design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md) for the release checkpoints below. See the [other persona stories](4017-compliance-user-stories-other-personas.md) for control-evaluation publication and CLI/MCP commands, and [potential UI updates](potential-update-calm-hub-ui.md) for follow-up Hub UI work.
 
 ## Phase 0 — Agree on the MVP and fixtures
 
