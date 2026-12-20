@@ -1,6 +1,6 @@
 # CALM Hub compliance user stories for architects
 
-These stories help an architect decide which CALM controls mitigate the threats in a STRIDE assessment. The architect gives a CALM architecture version and its STRIDE assessment. The extension uses reviewed mappings to pinned FINOS Common Cloud Controls (CCC) objectives. For each threat and affected element, it recommends one of five outcomes:
+These stories help an architect decide which CALM controls mitigate the threats in a STRIDE assessment. The architect gives a CALM architecture version and its STRIDE assessment. The extension matches existing assessment classifications to reviewed FINOS Common Cloud Controls (CCC) objectives from a pinned release. For each threat and affected element, it recommends one of five outcomes:
 
 | Outcome | Meaning |
 |---|---|
