@@ -79,9 +79,9 @@ Build and test locally. Do not publish an image.
 
 1. Define and validate an immutable rule-set format. Include the rule-set version, the CCC threats for each assessed threat, CCC objectives, requirement IDs and names, recommended scope, applicability conditions, an optional preferred schema URL, and guidance. For each objective, the rule-set reviewer picks the requirements. The rule set lists each requirement that the reviewer skipped, with a reason. Name TLP as the reason when it is the cause. The MVP does not evaluate TLP applicability, so a report can list a requirement that does not apply at an element's level. A production roll-out must account for TLP. The validator warns when the pinned catalog has a requirement that the rule set neither includes nor skips. Package the reviewed initial rules.
 2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the Hub control requirement schemas with the CCC IDs they declare. Evaluate each threat only against the elements it names. **Declared** means a matching control exists. The mapper does not check configuration values.
-3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, matched signals, and matched schema URLs. State in the report that it covers the reviewed subset of the pinned CCC release, not the full catalog, and that TLP applicability is not evaluated. Change the mapper version when behaviour changes.
+3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Define a JSON Schema for the [versioned JSON report format](4017-proposed-design.md#compliance-report-format). Start the report format at version `1`. Change the mapper version when behaviour changes.
 4. Replace the old model. Delete `rule-mapper.ts` and its spec, `framework-mappings.ts`, `demo.ts`, `demo2.ts`, `demo-report.ts`, `demo.spec.ts` and `fixtures/threat-model/record-audit-event.mappings.yaml`. Keep `readAssessment` in `threat-model.ts`, and remove the demo report code. Keep `fixtures/legacy/4017-ccc-mapping-rules.yaml` as a parked file, and say in the README that nothing uses it.
-5. Add an offline runner that applies the mapper to the fixtures and prints the outcomes. It replaces the old demos and needs no Hub.
+5. Add an offline runner that applies the mapper to the fixtures and prints the report as indented JSON. It replaces the old demos and needs no Hub.
 6. Add a script that drafts the rule set for the rule-set reviewer. For each assessed threat in the demo assessments, it lists the candidate CCC threats, their objectives, and each objective's requirements from the pinned catalog: `catalogs/core/core/controls.yaml` in `finos/common-cloud-controls` at tag `core/core/v2026.11` (commit `56a388a965f66df1319b544ee8630308ddc450c5`). Record the same source and commit in the fixtures. The reviewer edits the draft and records the skipped requirements. The reviewer's pass over the demo threats must finish before this phase ends.
 
 **Mapping chain.** The rule set builds on three fixture files. Each assessed threat goes through three steps:
@@ -99,7 +99,7 @@ Two gaps need work in this phase:
 
   The fixtures show why. `CCC.Core.CN02` (encryption at rest) is listed only under `CCC.Core.TH01`, which `stride-to-ccc.yaml` maps to spoofing and elevation of privilege. An information disclosure threat such as "Audit records exposed in storage" never reaches it, and a spoofing threat reaches it without good reason. The rule-set reviewer must add and remove such links.
 
-**Verify the mapper** — Run the fixtures twice with AI disabled. Compare outcomes, evidence and ordering. Cover node and relationship targets and every outcome in phase 0. Verify that an **Undetermined** element stays visible when another element matches.
+**Verify the mapper** — Run the same fixtures twice with AI disabled and verify that both reports pass schema validation and that the JSON output is identical. Check the outcomes, evidence and ordering against the fixtures. Cover node and relationship targets and every outcome in phase 0. Verify that an **Undetermined** element stays visible when another element matches.
 
 **Modules in phase 1**
 
@@ -108,6 +108,7 @@ Two gaps need work in this phase:
 | `src/rule-set.ts` and spec | Create | Rule-set types and validator |
 | `fixtures/ccc-rules/` reviewed rule set | Create | Reviewed initial rules, with the objective-to-requirement link |
 | `src/mapper.ts` and spec | Create | Pure mapper, six outcomes |
+| Report JSON Schema | Create | Version 1 report contract and offline fixture validation |
 | `src/offline-report.ts` (proposed) | Create | Offline runner |
 | `src/draft-rule-set.ts` (proposed) | Create | Draft for the rule-set reviewer, from the demo assessments and the pinned catalog |
 | `src/inputs.ts`, `src/threat-model.ts` | Update | Drop `ruleSetInput` and the demo report. Keep `readAssessment` |
@@ -128,7 +129,7 @@ Goal: one happy-path run on Submit Payment, from the designer to badges on the d
    - Resolve the one linked assessment and validate it.
    - Read control requirement schemas and the CCC IDs they declare from the configured domain list. **Declared** reads the exact version the architecture references. **Reuse existing** reads the latest version of each control.
    - Call the phase 1 mapper.
-5. Reserve `compliance-report` and `compliance-threat-finding` for the service principal, and check the Hub start-up log line that lists each reserved type. Validate both payloads. Save the report. Upsert findings by threat. Hub gives an update of a reserved type a new decorator ID, so look up the current ID before each upsert. Register **Threat findings**: `identified` is amber and `retired` is hidden.
+5. Reserve `compliance-report` and `compliance-threat-finding` for the service principal, and check the Hub start-up log line that lists each reserved type. Validate both payloads. In `payload-schemas.ts`, reuse the Phase 1 report schema and require a run ID on the stored report. Save the report. Upsert findings by threat. Hub gives an update of a reserved type a new decorator ID, so look up the current ID before each upsert. Register **Threat findings**: `identified` is amber and `retired` is hidden.
 6. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
 7. Finish the extension files that the extensions README requires: add the extension to the matrix of `build-calm-hub-extensions.yml` before the pull request, add a case to `TestExtensionManifestLoaderShould`, and add a row to the README table. Do not change the publish workflow. Confirm that `docker build` works locally.
 

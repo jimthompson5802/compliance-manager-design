@@ -104,6 +104,20 @@ Both types target the exact architecture version.
 
 Use a writable Hub with the storage layout from ADR 0020. Reserve both types in Hub configuration for the Compliance Manager service principal, and give it namespace write access and read access to the configured control domains. Require Hub's `createdBy` and `updatedBy` to match that principal before using a report, including reports created before the reservation. Validate payloads before writing. Check that a serialized report is at most 1 MiB.
 
+### Compliance report format
+
+Use versioned JSON for the mapper result and define its JSON Schema in Phase 1. Start the report format at version `1`. The offline runner prints it as indented JSON. The mapper result contains no run ID or timestamp. In Phase 2, `payload-schemas.ts` reuses the report schema and requires a run ID on the stored `compliance-report` payload.
+
+Increase the report format version for breaking changes to the stored contract, such as renaming a field or adding a required field. The mapper and rule-set versions track changes independently.
+
+| Level | Contents |
+|---|---|
+| Report | Report format version, assessment ID and revision, flow ID, pinned CCC release, mapper and rule-set versions, and notes that the report covers the reviewed subset and does not evaluate TLP applicability. |
+| Threat | Stable threat ID and the exact CALM IDs of its affected nodes and relationships. Keep an element entry for an unmapped threat, with the **Unmapped** outcome and no requirement rows. |
+| Requirement result | Rule ID, CCC objective and requirement IDs and names, outcome, recommended scope, and guidance. Include matched signals, controls, and schema URLs where available. For **Undetermined**, name the missing field. |
+
+Keep findings in a deterministic order by threat, with stable ordering for elements, requirements, and evidence. The Compliance tab filters by exact CALM ID before paging. Measure the UTF-8 size of the serialized payload sent to Hub, including the run ID, for the 1 MiB check.
+
 ## Report display
 
 The tab loads the summary first. A [Hub paged table](../../wt/4017-compliance-manager/docs/docs/calm-hub/extension-blocks.md#load-a-table-one-page-at-a-time) loads one page of findings at a time. If a page fails, Hub offers a retry and the summary stays visible. The read-only page route uses the same lookup and access checks as the tab and filters by selected element before paging. Keep every reply within the Hub proxy response limit (default 1 MiB).
