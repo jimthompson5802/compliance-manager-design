@@ -39,7 +39,7 @@ Build and test locally. Do not publish an image.
    - Check that the workspace is registered for `scripts/calm-schema-compat.mjs`.
 
    Do these later, in phase 2, because they need a running service: tsup, `Dockerfile`, `extension.json`, the build workflow matrix, the Java manifest test case, and the extensions README table row.
-9. Add a local test environment script. It starts MongoDB and Hub in `proxy-auth`, creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
+9. Add a local test environment script. It starts MongoDB and Hub in `proxy-auth` with `-Dquarkus.devservices.enabled=false` (otherwise Quarkus pulls an observability image), creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. After it publishes the schemas, it also publishes a second version of one and asserts that Hub returns `framework-mappings` unchanged in both. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
 10. Make the script check how Hub names a writer. Hub stamps `createdBy` and `updatedBy`, and the audit actor, with the principal name. Under `no-auth` this is `no-auth` for every caller, so `no-auth` cannot test reserved writers. Under `proxy-auth` it is the `Remote-User` value. After setup, make one write as `compliance-service` and assert that `createdBy` is `compliance-service` and that the audit entry names it. Reserved writers are named by that principal.
 
 **Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
@@ -101,7 +101,7 @@ Two gaps need work in this phase:
 
 Goal: one happy-path run on Submit Payment, from the designer to badges on the diagram.
 
-1. Publish one schema that has `framework-mappings` to the `demo-common-cloud-controls` domain on a MongoDB-backed Hub, and publish a second version of it. Confirm that Hub stores and returns both unchanged. A test on a standalone Hub (NitriteDB) passed. If MongoDB rejects the field, choose another field that Hub accepts.
+1. Hub stores and returns `framework-mappings` unchanged, including in a new version. A manual test passed on NitriteDB and on MongoDB. Confirm that the Phase 0 environment script's check still passes.
 2. Scaffold the sidecar on the `c4` extension. Add `extension.json` with `hubApi: 0`, `main.ts`, `server.ts`, `problem.ts`, `identity.ts` (copied from `c4`), a tsup config, a `Dockerfile` and the extension README. At start-up the sidecar copies its manifest into an export folder that Hub reads, as `c4` does. Install it at Hub startup and prove a namespaced route through the proxy. Settings: the Hub URL and issuer, the export folder, the domain list, and the credentials for Hub writes (the `Remote-User` header locally, a bearer token in production). Test this phase under `proxy-auth`, because step 5 reserves the decorator types.
 3. Verify the signed Hub assertion on every route. This is the security boundary, so it ships in the slice.
 4. Add a **Run compliance analysis** form on the exact version on screen. The run route does these steps:

@@ -76,7 +76,7 @@ If an element does not meet an applicability condition, the requirement is **Not
 
 **Trust.** Matching by CCC ID means the result depends on the schemas in Hub. Anyone with Hub write access can publish a schema that claims a CCC ID. Only writers of a configured domain can publish schemas that the extension trusts. The report records the matched schema URL, domain, control and version for each element, so a reviewer can check what satisfied each requirement. An approval step for the schemas that a run trusts is follow-up work.
 
-**Risk.** Hub stores and returns a `framework-mappings` field in a requirement schema unchanged, including in a new version. This was tested on a standalone Hub (NitriteDB). Test it again on MongoDB in Phase 2. If MongoDB rejects the field, choose another field that Hub accepts.
+**Risk.** Hub stores and returns a `framework-mappings` field in a requirement schema unchanged, including in a new version. This was tested on a standalone Hub (NitriteDB) and on a MongoDB-backed Hub. The Phase 0 environment script repeats the check.
 
 ## Demo control schemas
 
