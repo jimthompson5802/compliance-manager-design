@@ -33,7 +33,7 @@ Build and test locally. Do not publish an image.
 
 - Added the outcome fixtures to Record Audit Event 1.1.0 and documented their expected results. Prepared a rate-limiting requirement schema and control for the Submit Payment follow-up. Verified the fixtures in MongoDB-backed Hub, including all three caller grants and the unpublished rate-limiting requirement. The build, lint and 31 tests passed with 83.52% line coverage on Node 26.3.1. Phase 1 checks the mapper outcomes. Phase 5 publishes the follow-up and checks the rerun.
 
-The no-report check remains open.
+- Confirmed on MongoDB-backed Hub in `proxy-auth` that the read-only demo user can find exactly one STRIDE assessment for Submit Payment 1.0.0 and that the version has zero `compliance-report` decorators.
 
 1. (complete) Get maintainer agreement. Name an implementation owner. For the MVP, Jim Thompson is also the rule-set reviewer. An independent review is a release-readiness check in phase 6. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
 2. (completed) Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
@@ -50,7 +50,7 @@ The no-report check remains open.
    - A relationship target.
    - An unrecognized requirement URL and a disallowed scope.
    - Authorized, read-only and denied callers.
-7. Keep one version with no saved report.
+7. (complete) Keep one version with no saved report. Use Submit Payment 1.0.0.
 8. (completed) Set up the package and tooling:
    - Rename the package to `@finos/calm-hub-compliance`. Regenerate the lockfile as `AGENTS.md` requires.
    - Add `eslint.config.mjs` and a `lint` script. Fix lint errors only in code that stays.
@@ -69,7 +69,7 @@ The no-report check remains open.
 |---|---|---|
 | `src/publish-demo-controls*.ts`, spec, fixtures, README | Done | Demo schemas, four versions across two architectures, expected outcomes, and publish script |
 | `fixtures/controls-req-framework/`, `fixtures/mappings/`, `fixtures/ccc-rules/`, `fixtures/legacy/` | Done | One requirement fixture set, one CCC mapping, and declaration-only rules. Legacy configuration checks moved aside. |
-| Fixture version with no saved report | Create | The no-report case |
+| Submit Payment 1.0.0 | Done | Verified the no-report case |
 | `package.json`, `eslint.config.mjs`, `vitest.config.ts` | Update, create | Rename, lint, coverage threshold |
 | Local test environment script (proposed) | Create | Stack, actors, grants, fixtures |
 
