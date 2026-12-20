@@ -27,13 +27,17 @@ Build and test locally. Do not publish an image.
 
 - Consolidated the requirement schemas in `fixtures/controls-req-framework/`. The local Hub setup published `CCC.Core.CN01.AR01`, `CCC.Core.CN02.AR01`, and `CCC.Core.CN04.AR01` to `demo-common-cloud-controls`. Rate limiting (`CCC.Core.CN15.AR01`) remains uncovered. Verified that all three versioned requirement URLs resolve from both saved demo architectures on MongoDB-backed Hub. The workspace build and lint passed, with 30 compliance tests and 83.46% line coverage on Node 26.3.1.
 
-The remaining outcome fixtures, CCC fixture cleanup and Phase 0 agreements are open.
+- Jim Thompson confirmed that he is the implementation owner and MVP rule-set reviewer. Use CCC release `core/core/v2026.11` at commit `56a388a965f66df1319b544ee8630308ddc450c5`, `fixtures/threat-model/stride-to-ccc.yaml` as the starting STRIDE-to-CCC mapping, and `0.1.0` as the initial rule-set version.
 
-1. Get maintainer agreement. Name an implementation owner. For the MVP, Jim Thompson is also the rule-set reviewer. An independent review is a release-readiness check in phase 6. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
+- Kept one candidate CCC threat-to-objective mapping and documented its `v2026.11` catalog sources. Kept the three declaration-only rules as the MVP starting point and moved the configuration checks to `fixtures/legacy/` for the existing demos. Both demos kept their expected results. The workspace build, lint and 30 tests passed on Node 26.3.1 with 83.52% line coverage.
+
+The outcome fixtures and no-report check remain open.
+
+1. (complete) Get maintainer agreement. Name an implementation owner. For the MVP, Jim Thompson is also the rule-set reviewer. An independent review is a release-readiness check in phase 6. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
 2. (completed) Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
 3. (complete) Prepare control requirement schemas in Hub that declare CCC requirement IDs in `framework-mappings`. Cover some requirements and leave at least one uncovered. Merge the two current requirement fixture sets into one, and keep it in `fixtures/`. Add a setup script that publishes the schemas to the `demo-common-cloud-controls` domain in Hub. The maintainer runs it. The fixture architectures reference the resulting Hub URLs.
 4. (completed) Give each requirement fixture a `name` field with the same text as its `title`, because the CALM control requirement meta schema requires `name`. Hub does not check this. Validate each fixture against `control-requirement.json` from `@finos/calm-schema` (for example with Ajv) to confirm that it passes. `calm validate` does not do this check: it validates against the document's own `$schema`.
-5. Clean up the CCC fixtures. Keep one CCC mapping file and record its source and release. Fold the alternative rules file into the base rules or drop it. Use a reviewed subset of the catalog.
+5. (complete) Keep one CCC threat-to-objective mapping and record its source and release. Keep the declaration-only rules as the starting subset and move the configuration-check rules to `fixtures/legacy/`. Review and package the MVP rule set in Phase 1.
 6. Cover these cases:
    - **Declared:** a control whose schema declares the ID, at a permitted scope.
    - **Reuse existing:** a Hub schema declares the ID but the element does not use it.
@@ -62,7 +66,7 @@ The remaining outcome fixtures, CCC fixture cleanup and Phase 0 agreements are o
 | Module | Action | Change |
 |---|---|---|
 | `src/publish-demo-controls*.ts`, spec, fixtures, README | Done | Demo schemas, three architectures, publish script |
-| `fixtures/controls-req-framework/`, `fixtures/ccc-rules/` | Update | One requirement fixture set. One base rules file |
+| `fixtures/controls-req-framework/`, `fixtures/mappings/`, `fixtures/ccc-rules/`, `fixtures/legacy/` | Done | One requirement fixture set, one CCC mapping, and declaration-only rules. Legacy configuration checks moved aside. |
 | Fixture version with no saved report | Create | The no-report case |
 | `package.json`, `eslint.config.mjs`, `vitest.config.ts` | Update, create | Rename, lint, coverage threshold |
 | Local test environment script (proposed) | Create | Stack, actors, grants, fixtures |
@@ -74,7 +78,7 @@ The remaining outcome fixtures, CCC fixture cleanup and Phase 0 agreements are o
 1. Define and validate an immutable rule-set format. Include the rule-set version, the CCC threats for each assessed threat, CCC objectives, requirement IDs and names, recommended scope, applicability conditions, an optional preferred schema URL, and guidance. For each objective, the rule-set reviewer picks the requirements. The rule set lists each requirement that the reviewer skipped, with a reason. Name TLP as the reason when it is the cause. The MVP does not evaluate TLP applicability, so a report can list a requirement that does not apply at an element's level. A production roll-out must account for TLP. The validator warns when the pinned catalog has a requirement that the rule set neither includes nor skips. Package the reviewed initial rules.
 2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the Hub control requirement schemas with the CCC IDs they declare. Evaluate each threat only against the elements it names. **Declared** means a matching control exists. The mapper does not check configuration values.
 3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, matched signals, and matched schema URLs. State in the report that it covers the reviewed subset of the pinned CCC release, not the full catalog, and that TLP applicability is not evaluated. Change the mapper version when behaviour changes.
-4. Replace the old model. Delete `rule-mapper.ts` and its spec, `framework-mappings.ts`, `demo.ts`, `demo2.ts`, `demo-report.ts`, `demo.spec.ts` and `fixtures/threat-model/record-audit-event.mappings.yaml`. Keep `readAssessment` in `threat-model.ts`, and remove the demo report code. Keep `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` as a parked file, and say in the README that nothing uses it.
+4. Replace the old model. Delete `rule-mapper.ts` and its spec, `framework-mappings.ts`, `demo.ts`, `demo2.ts`, `demo-report.ts`, `demo.spec.ts` and `fixtures/threat-model/record-audit-event.mappings.yaml`. Keep `readAssessment` in `threat-model.ts`, and remove the demo report code. Keep `fixtures/legacy/4017-ccc-mapping-rules.yaml` as a parked file, and say in the README that nothing uses it.
 5. Add an offline runner that applies the mapper to the fixtures and prints the outcomes. It replaces the old demos and needs no Hub.
 6. Add a script that drafts the rule set for the rule-set reviewer. For each assessed threat in the demo assessments, it lists the candidate CCC threats, their objectives, and each objective's requirements from the pinned catalog: `catalogs/core/core/controls.yaml` in `finos/common-cloud-controls` at tag `core/core/v2026.11` (commit `56a388a965f66df1319b544ee8630308ddc450c5`). Record the same source and commit in the fixtures. The reviewer edits the draft and records the skipped requirements. The reviewer's pass over the demo threats must finish before this phase ends.
 
@@ -106,7 +110,7 @@ Two gaps need work in this phase:
 | `src/draft-rule-set.ts` (proposed) | Create | Draft for the rule-set reviewer, from the demo assessments and the pinned catalog |
 | `src/inputs.ts`, `src/threat-model.ts` | Update | Drop `ruleSetInput` and the demo report. Keep `readAssessment` |
 | `src/rule-mapper.ts`, `src/framework-mappings.ts`, `src/demo*.ts`, `src/demo-report.ts`, `src/demo.spec.ts`, `record-audit-event.mappings.yaml` | Delete | Old model |
-| `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` | Keep | Parked |
+| `fixtures/legacy/4017-ccc-mapping-rules.yaml` | Keep | Parked |
 
 ## Phase 2 — Thin end-to-end slice
 
