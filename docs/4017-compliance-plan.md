@@ -28,9 +28,9 @@ Build and test locally. Do not publish an image.
 The remaining outcome fixtures, CCC fixture cleanup and Phase 0 agreements are open.
 
 1. Get maintainer agreement. Name an implementation owner. For the MVP, Jim Thompson is also the rule-set reviewer. An independent review is a release-readiness check in phase 6. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
-2. Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
+2. (completed) Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
 3. Prepare control requirement schemas in Hub that declare CCC requirement IDs in `framework-mappings`. Cover some requirements and leave at least one uncovered. Merge the two current requirement fixture sets into one, and keep it in `fixtures/`. Add a setup script that publishes the schemas to the `demo-common-cloud-controls` domain in Hub. The maintainer runs it. The fixture architectures reference the resulting Hub URLs.
-4. Give each requirement fixture a `name` field with the same text as its `title`, because the CALM control requirement meta schema requires `name`. Hub does not check this. Validate each fixture against `control-requirement.json` from `@finos/calm-schema` (for example with Ajv) to confirm that it passes. `calm validate` does not do this check: it validates against the document's own `$schema`.
+4. (completed) Give each requirement fixture a `name` field with the same text as its `title`, because the CALM control requirement meta schema requires `name`. Hub does not check this. Validate each fixture against `control-requirement.json` from `@finos/calm-schema` (for example with Ajv) to confirm that it passes. `calm validate` does not do this check: it validates against the document's own `$schema`.
 5. Clean up the CCC fixtures. Keep one CCC mapping file and record its source and release. Fold the alternative rules file into the base rules or drop it. Use a reviewed subset of the catalog.
 6. Cover these cases:
    - **Declared:** a control whose schema declares the ID, at a permitted scope.
@@ -43,15 +43,15 @@ The remaining outcome fixtures, CCC fixture cleanup and Phase 0 agreements are o
    - An unrecognized requirement URL and a disallowed scope.
    - Authorized, read-only and denied callers.
 7. Keep one version with no saved report.
-8. Set up the package and tooling:
+8. (completed) Set up the package and tooling:
    - Rename the package to `@finos/calm-hub-compliance`. Regenerate the lockfile as `AGENTS.md` requires.
    - Add `eslint.config.mjs` and a `lint` script. Fix lint errors only in code that stays.
    - Add `vitest.config.ts` with an 80% coverage threshold.
    - Check that the workspace is registered for `scripts/calm-schema-compat.mjs`.
 
    Do these later, in phase 2, because they need a running service: tsup, `Dockerfile`, `extension.json`, the build workflow matrix, the Java manifest test case, and the extensions README table row.
-9. Add a local test environment script. It starts MongoDB and Hub in `proxy-auth` with `-Dquarkus.devservices.enabled=false` (otherwise Quarkus pulls an observability image), creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. After it publishes the schemas, it also publishes a second version of one and asserts that Hub returns `framework-mappings` unchanged in both. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
-10. Make the script check how Hub names a writer. Hub stamps `createdBy` and `updatedBy`, and the audit actor, with the principal name. Under `no-auth` this is `no-auth` for every caller, so `no-auth` cannot test reserved writers. Under `proxy-auth` it is the `Remote-User` value. After setup, make one write as `compliance-service` and assert that `createdBy` is `compliance-service` and that the audit entry names it. Reserved writers are named by that principal.
+9. (completed) Add a local test environment script. It starts MongoDB and Hub in `proxy-auth` with `-Dquarkus.devservices.enabled=false` (otherwise Quarkus pulls an observability image), creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. After it publishes the schemas, it also publishes a second version of one and asserts that Hub returns `framework-mappings` unchanged in both. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
+10. (completed) Make the script check how Hub names a writer. Hub stamps `createdBy` and `updatedBy`, and the audit actor, with the principal name. Under `no-auth` this is `no-auth` for every caller, so `no-auth` cannot test reserved writers. Under `proxy-auth` it is the `Remote-User` value. After setup, make one write as `compliance-service` and assert that `createdBy` is `compliance-service` and that the audit entry names it. Reserved writers are named by that principal.
 
 **Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
 
