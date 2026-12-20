@@ -22,7 +22,10 @@ Build and test locally. Do not publish an image.
 - Renamed the workspace to `@finos/calm-hub-compliance`, updated the lockfile, and added ESLint and 80% coverage thresholds. Listed the workspace in the schema compatibility exclusions until the sidecar joins the extension build matrix in Phase 2.
 - The workspace build, lint, 29 compliance tests and 74 schema compatibility tests passed. Line coverage was 83.39%. Verification used Node 26.3.1. The lockfile-only update used a one-command engine override because the repository pins Node 26.15.1.
 
-The local Hub setup script, remaining fixture cases, live Hub checks and Phase 0 agreements are open.
+- Added `npm run setup-demo-hub --workspace calm-hub-extensions/compliance`. It starts MongoDB and Hub, creates the local actors and grants, and loads three control requirements and three assessments across two architectures.
+- Verified on MongoDB that Hub preserves `framework-mappings` in two requirement versions and records `compliance-service` in decorator metadata and audit entries. Verified writer, reader and denied access and confirmed that rerunning the setup leaves one assessment per version.
+
+The remaining outcome fixtures, CCC fixture cleanup and Phase 0 agreements are open.
 
 1. Get maintainer agreement. Name an implementation owner. For the MVP, Jim Thompson is also the rule-set reviewer. An independent review is a release-readiness check in phase 6. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
 2. Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
