@@ -70,6 +70,8 @@ The mapper checks applicability first, then controls.
 
 If an element does not meet an applicability condition, the requirement is **Not applicable** for it.
 
+When a threat has no reviewed mapping, the analysis completes and reports **Unmapped**. The architect can use an existing project issue or support channel to share the assessment reference, threat ID, and affected element IDs with the rule-set maintainer. The maintainer checks the threat against the pinned CCC catalog. If a requirement fits, the maintainer adds and tests the mapping, obtains approval from the rule-set reviewer, and releases a new rule-set version. The architect can rerun the analysis once that version is available. If no requirement fits, the threat remains **Unmapped** for manual assessment.
+
 **Mapping chain.** A threat's STRIDE classification selects CCC threats. Each CCC threat links to CCC control objectives and requirement IDs. A **rule-set reviewer**, a named person and not the architect, approves the rule set before release. For each objective, the reviewer picks the requirements and records each skipped one with a reason. A report states that it covers this reviewed subset and that TLP applicability is not evaluated.
 
 **Limitation: TLP.** Each CCC requirement applies at some Traffic Light Protocol (TLP) levels. The MVP does not evaluate this, so a report can list a requirement that does not apply at an element's level. A production roll-out must account for TLP. The rule set holds a reviewed subset of the CCC catalog and names the CCC threats for each assessed threat explicitly. It does not use the full catalog.

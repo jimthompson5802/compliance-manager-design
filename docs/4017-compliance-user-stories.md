@@ -32,7 +32,7 @@ As an architect, I want to see recommended controls for each threat, so that I k
 - **Declared** shows the schema URL that satisfied the requirement, so I can check it.
 - **Reuse existing** shows the matching Hub control requirement schemas, the recommended scope, and what configuration or evidence I must supply.
 - **Define new** shows what the control must achieve and the CCC objective it addresses.
-- **Unmapped** shows the threat and says its framework mapping is missing.
+- **Unmapped** shows the threat ID and affected elements so I can report the mapping gap to the rule-set maintainer. I can complete the analysis without reviewing or editing the rule set. [Rule-set maintainer workflow](4017-compliance-user-stories-other-personas.md#us-50-update-the-rule-set-for-a-reported-mapping-gap).
 - **Undetermined** shows the affected element and names the missing field. It stays visible when another element has a matching control.
 - I can page through the findings. If a page fails to load, I can retry it while the summary stays visible.
 - With no matching report, the tab asks me to run the analysis.

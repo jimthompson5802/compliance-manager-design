@@ -1,6 +1,6 @@
 # CALM Hub compliance user stories for other personas
 
-These stories cover compliance reviewers, platform engineers, CI engineers, and security reviewers. They describe the mapping, reporting, and integration that support the [architect's workflow](4017-compliance-user-stories.md). Outcomes are **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** and **Not applicable**.
+These stories cover compliance reviewers, platform engineers, CI engineers, security reviewers, and rule-set maintainers. They describe the mapping, reporting, and integration that support the [architect's workflow](4017-compliance-user-stories.md). Outcomes are **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** and **Not applicable**.
 
 ## US-10 Reproduce and explain a mapping result
 
@@ -47,3 +47,11 @@ As a security reviewer, I want the analysis to start from the recorded threats a
 - For each configured threat-to-requirement mapping, the report shows the requirement, affected element, outcome, and any matching control. It distinguishes a declared control, a reusable Hub control requirement, and a requirement that needs a new control. It also distinguishes these from a threat with no mapping for the selected framework.
 
 [Submit Payment STRIDE sample](../../wt/4017-compliance-manager/calm-hub-extensions/compliance/fixtures/threat-model/submit-payment-no-controls.stride.threat-model.decorator.json)
+
+## US-50 Update the rule set for a reported mapping gap
+
+As a rule-set maintainer, I want to review a reported **Unmapped** threat against the pinned CCC catalog so that future runs can recommend controls when a requirement fits.
+
+- The architect can report the gap through an existing project issue or support channel. The report includes the assessment reference, threat ID, and affected element IDs.
+- I check the threat against the pinned CCC catalog. If a requirement fits, I add the mapping, test the expected result, and get approval from the rule-set reviewer before releasing a new rule-set version.
+- When the new version is available, the architect can rerun the assessment and see the mapped result. If no requirement fits, the threat remains **Unmapped** for manual assessment.
