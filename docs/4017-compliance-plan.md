@@ -31,17 +31,19 @@ Build and test locally. Do not publish an image.
 
 - Kept one candidate CCC threat-to-objective mapping and documented its `v2026.11` catalog sources. Kept the three declaration-only rules as the MVP starting point and moved the configuration checks to `fixtures/legacy/` for the existing demos. Both demos kept their expected results. The workspace build, lint and 30 tests passed on Node 26.3.1 with 83.52% line coverage.
 
-The outcome fixtures and no-report check remain open.
+- Added the outcome fixtures to Record Audit Event 1.1.0 and documented their expected results. Prepared a rate-limiting requirement schema and control for the Submit Payment follow-up. Verified the fixtures in MongoDB-backed Hub, including all three caller grants and the unpublished rate-limiting requirement. The build, lint and 31 tests passed with 83.52% line coverage on Node 26.3.1. Phase 1 checks the mapper outcomes. Phase 5 publishes the follow-up and checks the rerun.
+
+The no-report check remains open.
 
 1. (complete) Get maintainer agreement. Name an implementation owner. For the MVP, Jim Thompson is also the rule-set reviewer. An independent review is a release-readiness check in phase 6. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
 2. (completed) Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
 3. (complete) Prepare control requirement schemas in Hub that declare CCC requirement IDs in `framework-mappings`. Cover some requirements and leave at least one uncovered. Merge the two current requirement fixture sets into one, and keep it in `fixtures/`. Add a setup script that publishes the schemas to the `demo-common-cloud-controls` domain in Hub. The maintainer runs it. The fixture architectures reference the resulting Hub URLs.
 4. (completed) Give each requirement fixture a `name` field with the same text as its `title`, because the CALM control requirement meta schema requires `name`. Hub does not check this. Validate each fixture against `control-requirement.json` from `@finos/calm-schema` (for example with Ajv) to confirm that it passes. `calm validate` does not do this check: it validates against the document's own `$schema`.
 5. (complete) Keep one CCC threat-to-objective mapping and record its source and release. Keep the declaration-only rules as the starting subset and move the configuration-check rules to `fixtures/legacy/`. Review and package the MVP rule set in Phase 1.
-6. Cover these cases:
+6. (complete) Prepare fixtures and expected results for these cases:
    - **Declared:** a control whose schema declares the ID, at a permitted scope.
    - **Reuse existing:** a Hub schema declares the ID but the element does not use it.
-   - **Define new:** no Hub schema declares the ID. Then add a schema that declares it and a control that uses it, and rerun without changing the rule set.
+   - **Define new:** no Hub schema declares the ID. Prepare a schema that declares it and a control that uses it. Phase 5 publishes the schema, adds the control and verifies a rerun with the same rule set.
    - **Unmapped:** a threat with no mapping.
    - **Undetermined:** a missing field for each shipped applicability condition that can be undetermined.
    - **Not applicable:** an explicit mismatch.
@@ -65,7 +67,7 @@ The outcome fixtures and no-report check remain open.
 
 | Module | Action | Change |
 |---|---|---|
-| `src/publish-demo-controls*.ts`, spec, fixtures, README | Done | Demo schemas, three architectures, publish script |
+| `src/publish-demo-controls*.ts`, spec, fixtures, README | Done | Demo schemas, four versions across two architectures, expected outcomes, and publish script |
 | `fixtures/controls-req-framework/`, `fixtures/mappings/`, `fixtures/ccc-rules/`, `fixtures/legacy/` | Done | One requirement fixture set, one CCC mapping, and declaration-only rules. Legacy configuration checks moved aside. |
 | Fixture version with no saved report | Create | The no-report case |
 | `package.json`, `eslint.config.mjs`, `vitest.config.ts` | Update, create | Rename, lint, coverage threshold |
