@@ -16,10 +16,10 @@ Build and test locally. Do not publish an image.
 
 ## Phase 0 — Agree on the MVP and fixtures
 
-1. Get maintainer agreement. Name an implementation owner and a rule-set reviewer. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
+1. Get maintainer agreement. Name an implementation owner. For the MVP, Jim Thompson is also the rule-set reviewer. An independent review is a release-readiness check in phase 6. Confirm the pinned CCC release, the initial STRIDE-to-CCC mappings, and the first rule-set version.
 2. Prepare a writable Hub demo namespace with two versions of a sample architecture, a second architecture, and a STRIDE assessment for each version. Include Submit Payment with no declared controls.
 3. Prepare control requirement schemas in Hub that declare CCC requirement IDs in `framework-mappings`. Cover some requirements and leave at least one uncovered. Merge the two current requirement fixture sets into one, and keep it in `fixtures/`. Add a setup script that publishes the schemas to the `demo-common-cloud-controls` domain in Hub. The maintainer runs it. The fixture architectures reference the resulting Hub URLs.
-4. Give each requirement fixture a `name` field with the same text as its `title`, because the CALM control requirement meta schema requires `name`. Hub does not check this. Validate each fixture with the CLI to confirm that it passes.
+4. Give each requirement fixture a `name` field with the same text as its `title`, because the CALM control requirement meta schema requires `name`. Hub does not check this. Validate each fixture against `control-requirement.json` from `@finos/calm-schema` (for example with Ajv) to confirm that it passes. `calm validate` does not do this check: it validates against the document's own `$schema`.
 5. Clean up the CCC fixtures. Keep one CCC mapping file and record its source and release. Fold the alternative rules file into the base rules or drop it. Use a reviewed subset of the catalog.
 6. Cover these cases:
    - **Declared:** a control whose schema declares the ID, at a permitted scope.
@@ -40,7 +40,7 @@ Build and test locally. Do not publish an image.
 
    Do these later, in phase 2, because they need a running service: tsup, `Dockerfile`, `extension.json`, the build workflow matrix, the Java manifest test case, and the extensions README table row.
 9. Add a local test environment script. It starts MongoDB and Hub in `proxy-auth`, creates the test actors and grants (see [Local build and test](#local-build-and-test)), publishes the demo schemas, and loads the fixture architectures and assessments. The service account `compliance-service` needs `write` on the demo namespace and `read` on the `demo-common-cloud-controls` domain.
-10. Use the script to settle two open questions: the principal name that `no-auth` gives a write, and whether the audit log records the `Remote-User` value. Reserved writers are named by that principal.
+10. Make the script check how Hub names a writer. Hub stamps `createdBy` and `updatedBy`, and the audit actor, with the principal name. Under `no-auth` this is `no-auth` for every caller, so `no-auth` cannot test reserved writers. Under `proxy-auth` it is the `Remote-User` value. After setup, make one write as `compliance-service` and assert that `createdBy` is `compliance-service` and that the audit entry names it. Reserved writers are named by that principal.
 
 **Verify before implementation** — Review the scope, owners, pinned identifiers, and the expected outcome for each fixture element.
 
@@ -58,11 +58,12 @@ Build and test locally. Do not publish an image.
 
 [US-02](4017-compliance-user-stories.md#us-02-review-recommended-controls-by-threat)
 
-1. Define and validate an immutable rule-set format. Include the rule-set version, the CCC threats for each assessed threat, CCC objectives, requirement IDs and names, recommended scope, applicability conditions, an optional preferred schema URL, and guidance. Package the reviewed initial rules.
+1. Define and validate an immutable rule-set format. Include the rule-set version, the CCC threats for each assessed threat, CCC objectives, requirement IDs and names, recommended scope, applicability conditions, an optional preferred schema URL, and guidance. For each objective, the rule-set reviewer picks the requirements. The rule set lists each requirement that the reviewer skipped, with a reason. Name TLP as the reason when it is the cause. The MVP does not evaluate TLP applicability, so a report can list a requirement that does not apply at an element's level. A production roll-out must account for TLP. The validator warns when the pinned catalog has a requirement that the rule set neither includes nor skips. Package the reviewed initial rules.
 2. Build the mapper as a pure function. Its inputs are the CALM document, a validated assessment, the rule set, and the Hub control requirement schemas with the CCC IDs they declare. Evaluate each threat only against the elements it names. **Declared** means a matching control exists. The mapper does not check configuration values.
-3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, matched signals, and matched schema URLs. Change the mapper version when behaviour changes.
+3. Return **Declared**, **Reuse existing**, **Define new**, **Unmapped**, **Undetermined** or **Not applicable** per element. For **Undetermined**, name the missing field. Order results by threat. Include the assessment and revision, flow, CCC release, mapper and rule-set versions, matched signals, and matched schema URLs. State in the report that it covers the reviewed subset of the pinned CCC release, not the full catalog, and that TLP applicability is not evaluated. Change the mapper version when behaviour changes.
 4. Replace the old model. Delete `rule-mapper.ts` and its spec, `framework-mappings.ts`, `demo.ts`, `demo2.ts`, `demo-report.ts`, `demo.spec.ts` and `fixtures/threat-model/record-audit-event.mappings.yaml`. Keep `readAssessment` in `threat-model.ts`, and remove the demo report code. Keep `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` as a parked file, and say in the README that nothing uses it.
 5. Add an offline runner that applies the mapper to the fixtures and prints the outcomes. It replaces the old demos and needs no Hub.
+6. Add a script that drafts the rule set for the rule-set reviewer. For each assessed threat in the demo assessments, it lists the candidate CCC threats, their objectives, and each objective's requirements from the pinned catalog: `catalogs/core/core/controls.yaml` in `finos/common-cloud-controls` at tag `core/core/v2026.11` (commit `56a388a965f66df1319b544ee8630308ddc450c5`). Record the same source and commit in the fixtures. The reviewer edits the draft and records the skipped requirements. The reviewer's pass over the demo threats must finish before this phase ends.
 
 **Mapping chain.** The rule set builds on three fixture files. Each assessed threat goes through three steps:
 
@@ -75,7 +76,9 @@ Build and test locally. Do not publish an image.
 Two gaps need work in this phase:
 
 - **Objectives and requirements use different IDs.** Step 2 gives objective IDs such as `CCC.Core.CN02`. Step 3 uses requirement IDs such as `CCC.Core.CN02.AR01`. The mapping file has no requirement IDs. The rule set must say which requirements belong to each objective.
-- **Steps 1 and 2 give many candidates.** For example, one CCC threat links to more than 10 objectives. A reviewer chooses the CCC threats for each assessed threat, and chooses the objectives to keep. The rule set records these choices. The mapper uses only the reviewed subset and never the full catalog.
+- **Steps 1 and 2 give many candidates.** For example, one CCC threat links to more than 10 objectives. The rule-set reviewer (named in phase 0) chooses the CCC threats for each assessed threat, and chooses the objectives to keep. This is a person who approves the rule set before any run. It is not the architect, and no tool does it at run time. The rule set records these choices. The mapper uses only the reviewed subset and never the full catalog.
+
+  The fixtures show why. `CCC.Core.CN02` (encryption at rest) is listed only under `CCC.Core.TH01`, which `stride-to-ccc.yaml` maps to spoofing and elevation of privilege. An information disclosure threat such as "Audit records exposed in storage" never reaches it, and a spoofing threat reaches it without good reason. The rule-set reviewer must add and remove such links.
 
 **Verify the mapper** — Run the fixtures twice with AI disabled. Compare outcomes, evidence and ordering. Cover node and relationship targets and every outcome in phase 0. Verify that an **Undetermined** element stays visible when another element matches.
 
@@ -87,6 +90,7 @@ Two gaps need work in this phase:
 | `fixtures/ccc-rules/` reviewed rule set | Create | Reviewed initial rules, with the objective-to-requirement link |
 | `src/mapper.ts` and spec | Create | Pure mapper, six outcomes |
 | `src/offline-report.ts` (proposed) | Create | Offline runner |
+| `src/draft-rule-set.ts` (proposed) | Create | Draft for the rule-set reviewer, from the demo assessments and the pinned catalog |
 | `src/inputs.ts`, `src/threat-model.ts` | Update | Drop `ruleSetInput` and the demo report. Keep `readAssessment` |
 | `src/rule-mapper.ts`, `src/framework-mappings.ts`, `src/demo*.ts`, `src/demo-report.ts`, `src/demo.spec.ts`, `record-audit-event.mappings.yaml` | Delete | Old model |
 | `fixtures/ccc-rules/4017-ccc-mapping-rules.yaml` | Keep | Parked |
@@ -212,7 +216,7 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 
 **Verify large report display** — Save a report just under the 1 MiB limit whose inline table would exceed the proxy's default 1 MiB response limit. Open it as a read-only caller through the proxy. Check the first and last pages and verify that selecting an element filters the findings across pages. Fail a page request and verify that the summary stays visible and the page can be retried.
 
-**Verify release readiness** — Review the clean-install demo, the storage measurements, and the results from the earlier checkpoints.
+**Verify release readiness** — Review the clean-install demo, the storage measurements, and the results from the earlier checkpoints. Have someone other than the rule-set reviewer check the rule set. Confirm that TLP applicability has been addressed before any production use.
 
 **Modules in phase 6**
 

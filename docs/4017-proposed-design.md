@@ -70,9 +70,11 @@ The mapper checks applicability first, then controls.
 
 If an element does not meet an applicability condition, the requirement is **Not applicable** for it.
 
-**Mapping chain.** A threat's STRIDE classification selects CCC threats. Each CCC threat links to CCC control objectives and requirement IDs. The rule set holds a reviewed subset of the CCC catalog and names the CCC threats for each assessed threat explicitly. It does not use the full catalog.
+**Mapping chain.** A threat's STRIDE classification selects CCC threats. Each CCC threat links to CCC control objectives and requirement IDs. A **rule-set reviewer**, a named person and not the architect, approves the rule set before release. For each objective, the reviewer picks the requirements and records each skipped one with a reason. A report states that it covers this reviewed subset and that TLP applicability is not evaluated.
 
-**Trust.** Matching by CCC ID means the result depends on the schemas in Hub. Anyone with Hub write access can publish a schema that claims a CCC ID. Only writers of a configured domain can publish schemas that the extension trusts. The report records the matched schema URL, domain, control and version for each element, so a reviewer can check what satisfied each requirement. A reviewer approval step is follow-up work.
+**Limitation: TLP.** Each CCC requirement applies at some Traffic Light Protocol (TLP) levels. The MVP does not evaluate this, so a report can list a requirement that does not apply at an element's level. A production roll-out must account for TLP. The rule set holds a reviewed subset of the CCC catalog and names the CCC threats for each assessed threat explicitly. It does not use the full catalog.
+
+**Trust.** Matching by CCC ID means the result depends on the schemas in Hub. Anyone with Hub write access can publish a schema that claims a CCC ID. Only writers of a configured domain can publish schemas that the extension trusts. The report records the matched schema URL, domain, control and version for each element, so a reviewer can check what satisfied each requirement. An approval step for the schemas that a run trusts is follow-up work.
 
 **Risk.** Hub stores and returns a `framework-mappings` field in a requirement schema unchanged, including in a new version. This was tested on a standalone Hub (NitriteDB). Test it again on MongoDB in Phase 2. If MongoDB rejects the field, choose another field that Hub accepts.
 
