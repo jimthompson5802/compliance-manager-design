@@ -136,13 +136,27 @@ Goal: one happy-path run on Submit Payment, from the designer to badges on the d
    - Resolve the one linked assessment and validate it.
    - Read control requirement schemas and the CCC IDs they declare from the configured domain list. **Declared** reads the exact version the architecture references. **Reuse existing** reads the latest version of each control.
    - Call the phase 1 mapper.
-5. Reserve `compliance-report` and `compliance-threat-finding` for the service principal, and check the Hub start-up log line that lists each reserved type. Validate both payloads. In `payload-schemas.ts`, reuse the Phase 1 report schema and require a run ID on the stored report. Save the report. Upsert findings by threat. Hub gives an update of a reserved type a new decorator ID, so look up the current ID before each upsert. Register **Threat findings**: `identified` is amber and `retired` is hidden.
+5. Store the report and the findings as Hub decorators. Reserve `compliance-report` and `compliance-threat-finding` for the service principal, and check the Hub start-up log line that lists each reserved type. Build each decorator with the fields in the table below. Validate the envelope against the CALM base decorator definition and `data` against the extension-owned schema. In `payload-schemas.ts`, reuse the Phase 1 report schema and require a run ID on the stored report. Save the report. Upsert findings by threat. Hub does not enforce `unique-id`, so once per run list the current IDs with `GET …/decorators?target=<version>&type=<type>`, read each one, keep those whose `target` equals the exact version (a version query also returns architecture-level decorators), and map the threat ID in `data` to the numeric ID. Hub gives an update of a reserved type a new numeric decorator ID and supersedes the old one, so look up the current ID before each upsert. Register **Threat findings**: `identified` is amber and `retired` is hidden.
+
+   | Envelope field | `compliance-report` | `compliance-threat-finding` |
+   |---|---|---|
+   | `$schema` | Base decorator definition (`…/meta/decorators.json#/defs/decorator`), so Hub checks the envelope | Same |
+   | `unique-id` | The run ID | `<assessmentId>:<threatId>` |
+   | `type` | `compliance-report` | `compliance-threat-finding` |
+   | `target` | The exact version, as `/api/calm/namespaces/{ns}/architectures/{id}/versions/{x-y-z}` | Same |
+   | `target-type` | `["architecture"]` | `["architecture"]` |
+   | `applies-to` | Not set, so it applies to the whole version | The CALM IDs that the threat names, replaced on every upsert |
+   | `data` | The Phase 1 report plus the run ID | Assessment ID and revision, threat ID, label, status |
+
+   Build `target` from the route context: replace the dots in `version` with dashes, and resolve a `resourceId` that is not numeric to its numeric ID through Hub's mapping API (as `resolveArchitectureTargets` does in Hub UI). A read matches `target` exactly, so a different form does not show in Hub UI. Test with a named architecture.
+
+   Hub gives each decorator a numeric record ID that is separate from `unique-id`. Do not send `creationDateTime`, `createdBy`, `updateDateTime`, `updatedBy`, `supersededDateTime`, `supersedes` or `supersededBy`. Hub sets them and answers `400` if it receives them.
 6. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
 7. Finish the extension files that the extensions README requires: add the extension to the matrix of `build-calm-hub-extensions.yml` before the pull request, add a case to `TestExtensionManifestLoaderShould`, and add a row to the README table. Do not change the publish workflow. Confirm that `docker build` works locally.
 
 Left out of the slice: paging, element filtering, drafts, the size check, the writer-metadata check, the lock, and detailed errors for invalid input.
 
-**Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram and the tab lists each threat's outcomes. Rerun and confirm that no findings are duplicated.
+**Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram and the tab lists each threat's outcomes. Rerun and confirm that no findings are duplicated. Add tests for these checks: a fixture wrapped in the report envelope passes the base decorator definition, its `data` passes the report schema, and a rerun finds the current finding by `type`, `target` and threat ID and creates no second one.
 
 > Do not deploy the slice to a shared Hub. It writes before the size and writer checks exist. Finish phase 3 first.
 
@@ -151,7 +165,7 @@ Left out of the slice: paging, element filtering, drafts, the size check, the wr
 | Module | Action | Change |
 |---|---|---|
 | `extension.json`, `src/main.ts`, `server.ts`, `problem.ts`, `identity.ts`, tsup config, `Dockerfile`, README | Create | Sidecar scaffold, from `c4` |
-| `src/hub-client.ts`, `run.ts`, `report.ts`, `findings.ts`, `payload-schemas.ts`, `blocks.ts` (proposed) | Create | Run route, report and findings, basic tab |
+| `src/hub-client.ts`, `run.ts`, `report.ts`, `findings.ts`, `payload-schemas.ts`, `blocks.ts` (proposed) | Create | Run route, report and findings, basic tab. `payload-schemas.ts` validates the decorator envelope and each `data` object |
 | Build workflow matrix, Java manifest test, extensions README | Update | Required by the extensions README. No publish workflow |
 
 ## Phase 3 — Harden the run and publication

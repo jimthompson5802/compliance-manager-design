@@ -51,7 +51,7 @@ flowchart TB
 | Component | Functionality |
 |---|---|
 | **`extension.json`** | Declares routes and permission scopes. Registers the run form, the compliance `designer-tab`, and the **Threat findings** decorator view. |
-| **HTTP sidecar** | Reads control requirement schemas from the configured Hub domains. The default domain is `demo-common-cloud-controls`. Verifies signed requests and checks the caller's access to the version and assessment before using service credentials. The credentials belong to a service account with `write` on the namespace and `read` on the configured control domains. Its principal name is the writer of both reserved decorator types. Resolves the assessment from the exact version. Rejects a missing, wrong-version or ambiguous assessment. Validates the assessment against the CALM STRIDE threat-model decorator standard and checks that its flow and affected IDs resolve in the version. Validates its own decorator payloads against extension-owned schemas. Returns Hub-rendered blocks. |
+| **HTTP sidecar** | Reads control requirement schemas from the configured Hub domains. The default domain is `demo-common-cloud-controls`. Verifies signed requests and checks the caller's access to the version and assessment before using service credentials. The credentials belong to a service account with `write` on the namespace and `read` on the configured control domains. Its principal name is the writer of both reserved decorator types. Resolves the assessment from the exact version. Rejects a missing, wrong-version or ambiguous assessment. Validates the assessment against the CALM STRIDE threat-model decorator standard and checks that its flow and affected IDs resolve in the version. Validates each decorator against the base decorator definition and each `data` object against extension-owned schemas. Returns Hub-rendered blocks. |
 | **Deterministic mapper** | Starts with each threat and the CALM IDs it names. Uses the rule set to select candidate requirements. For each element, returns **Declared**, **Reuse existing**, **Define new**, **Unmapped** or **Undetermined**. |
 | **Versioned CCC rules** | Link each threat to CCC objectives and requirement IDs. For each requirement, give the recommended scope, any applicability condition, an optional preferred schema URL used to guide drafts, and guidance for configuration, evidence and drafting. A rule does not fix which schema satisfies it. Each rule set identifies its framework, catalog release and version. |
 | **Report store** | Saves one `compliance-report` per run on the exact version. Returns the most recently saved report that matches the version's assessment and the pinned release. |
@@ -105,6 +105,18 @@ Both types target the exact architecture version.
 |---|---|---|
 | `compliance-threat-finding` | One current diagram finding per threat. | Top-level `applies-to` lists the IDs the threat names. The payload identifies the source assessment and threat, and has the label and status. |
 | `compliance-report` | One saved result per run. The tab reads it. | Run ID, assessment ID and revision, flow, CCC release, mapper and rule-set versions. Findings by threat with affected IDs. For each element, the requirement, rule, outcome, any matching control, the matched Hub schema URLs, guidance, and any missing field. |
+
+| Envelope field | `compliance-report` | `compliance-threat-finding` |
+|---|---|---|
+| `$schema` | Base decorator definition (`…/meta/decorators.json#/defs/decorator`), so Hub checks the envelope | Same |
+| `unique-id` | The run ID | `<assessmentId>:<threatId>` |
+| `type` | `compliance-report` | `compliance-threat-finding` |
+| `target` | The exact version, as `/api/calm/namespaces/{ns}/architectures/{id}/versions/{x-y-z}` | Same |
+| `target-type` | `["architecture"]` | `["architecture"]` |
+| `applies-to` | Not set, so it applies to the whole version | The CALM IDs that the threat names, replaced on every upsert |
+| `data` | The report plus the run ID | Assessment ID and revision, threat ID, label, status |
+
+Hub gives each decorator a numeric record ID that is separate from `unique-id`. Hub does not check that `unique-id` is unique. An update of a reserved type stores a new decorator with a new numeric ID and supersedes the old one. Once per run, the sidecar lists the current IDs for the type and the version target, reads each one, keeps those whose `target` equals the exact version, and maps the threat ID in `data` to the numeric ID. The version query also returns architecture-level decorators. The sidecar sends none of the Hub-owned fields (`creationDateTime`, `createdBy`, `updateDateTime`, `updatedBy`, `supersededDateTime`, `supersedes`, `supersededBy`). Hub refuses them with `400`.
 
 Use a writable Hub with the storage layout from ADR 0020. Reserve both types in Hub configuration for the Compliance Manager service principal, and give it namespace write access and read access to the configured control domains. Require Hub's `createdBy` and `updatedBy` to match that principal before using a report, including reports created before the reservation. Validate payloads before writing. Check that a serialized report is at most 1 MiB.
 
