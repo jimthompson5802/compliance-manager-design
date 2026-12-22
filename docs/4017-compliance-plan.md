@@ -2,7 +2,7 @@
 
 Implement US-01 through US-06 in `calm-hub-extensions/compliance` using the existing CALM Hub extension points. Store reports and threat findings through Hub's decorator API. Use one STRIDE assessment per architecture version and one pinned CCC release. Use a writable Hub with the decorator storage layout from ADR 0020.
 
-See the [design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md). The [other persona stories](4017-compliance-user-stories-other-personas.md) cover CLI and MCP commands. [Potential UI updates](potential-update-calm-hub-ui.md) covers follow-up Hub UI work.
+See the [design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md). The [other persona stories](4017-compliance-user-stories-other-personas.md) cover CLI and MCP commands. [Potential UI updates](potential-update-calm-hub-ui.md) covers follow-up Hub UI work. Unresolved decisions are in the [open questions](4017-open-questions.md).
 
 ## Local build and test
 

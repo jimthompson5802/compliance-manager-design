@@ -6,6 +6,8 @@ A **run** maps the STRIDE assessment linked to an exact architecture version aga
 
 [Issue #4017](https://github.com/finos/architecture-as-code/issues/4017) · [Architect stories](4017-compliance-user-stories.md) · [Potential CALM Hub UI updates](potential-update-calm-hub-ui.md)
 
+Unresolved decisions are in the [open questions](4017-open-questions.md).
+
 ## Integration with CALM Hub
 
 ```mermaid
