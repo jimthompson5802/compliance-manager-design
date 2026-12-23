@@ -165,6 +165,8 @@ Goal: one happy-path run on Submit Payment, from the designer to badges on the d
 - The STRIDE standard URL in the fixtures returned HTTP 404. The sidecar validates the CALM base decorator and uses an extension-owned schema for the fields it consumes, then checks the flow and element IDs against the architecture. All four fixture assessments passed local validation.
 - Built the Docker image, the docs site, and the Hub UI bundle. The compliance workspace passed 77 tests with 91.25% line coverage and 83.01% branch coverage. Two offline runs produced identical JSON. The workflow checks passed 139 tests. Repository lint reported zero errors. Full Hub Maven verification passed 6,694 tests, including the manifest loader, after rerunning with an isolated test home to avoid inheriting local Git signing settings.
 
+- Added a Terminal 2 browser proxy command and the local demo walkthrough to the compliance README. Verified both fixture outcomes in Safari on a fresh database. Submit Payment still showed six warnings after a rerun. The compliance workspace passed 79 tests, including HTTP forwarding and proxy error checks.
+
 The demo setup script publishes the reviewed `0.1.0` rule set as the reviewer's principal.
 
 Left out of the slice: paging, element filtering, drafts, the size check, the writer-metadata check, the lock, and detailed errors for invalid input.
