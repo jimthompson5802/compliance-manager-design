@@ -91,7 +91,7 @@ The demo requirement schemas live in `calm-hub-extensions/compliance/fixtures`. 
 | Story | Proposed design |
 |---|---|
 | US-01 · Run | Bind the form to the version on screen. Show its assessment and the CCC release. Reject invalid or unauthorized requests before evaluation or writes. Show a failed run separately from a completed run with zero gaps. |
-| US-02 · Review | List by threat: elements, requirements with IDs and names, and an outcome per element. **Declared** and **Reuse existing** show the matching Hub schema URLs. **Reuse existing** also shows the scope and configuration and evidence guidance. **Define new** shows the objective and what the control must achieve. **Undetermined** names the missing field. Prompt for a run when no report matches. |
+| US-02 · Review | List by threat: elements, requirements with IDs and names, and an outcome per element. The tab shows the stored outcome **Declared** as "Control declared", with a note that configuration values are not checked. **Declared** and **Reuse existing** show the matching Hub schema URLs. **Reuse existing** also shows the scope and configuration and evidence guidance. **Define new** shows the objective and what the control must achieve. **Undetermined** names the missing field. Prompt for a run when no report matches. |
 | US-03 · Inspect | Use the tab's resource and selected-element context to filter the same report by CALM ID. A relationship threat appears on an endpoint only if it names that node. Show unmapped threats without requirement rows. Show **No requirements apply** only for a confirmed outcome. |
 | US-04 · Reuse draft | The tab gives a copyable request with the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. It points the assistant to the control creation tool. |
 | US-05 · New draft | The tab gives a copyable request with the threat, element, objective, intended mitigation, and why no Hub schema fits. It asks for a requirement schema that declares the CCC requirement ID in `framework-mappings`, and a configuration, labelled as a proposal. The architect publishes with the assistant and existing Hub tools. |
@@ -133,7 +133,7 @@ Increase the report format version for breaking changes to the stored contract, 
 
 | Level | Contents |
 |---|---|
-| Report | Report format version, assessment ID and revision, flow ID, pinned CCC release, mapper and rule-set versions, and notes that the report covers the reviewed subset and does not evaluate TLP applicability. |
+| Report | Report format version, assessment ID and revision, flow ID, pinned CCC release, mapper and rule-set versions, and notes that the report covers the reviewed subset, does not evaluate TLP applicability, and does not check configuration values. The stored outcome value stays `Declared`. Only the tab label changes. |
 | Threat | Stable threat ID and the exact CALM IDs of its affected nodes and relationships. Keep an element entry for an unmapped threat, with the **Unmapped** outcome and no requirement rows. |
 | Requirement result | Rule ID, CCC objective and requirement IDs and names, outcome, recommended scope, and guidance. Include matched signals, controls, and schema URLs where available. For **Undetermined**, name the missing field. |
 

@@ -152,14 +152,14 @@ Goal: one happy-path run on Submit Payment, from the designer to badges on the d
    Build `target` from the route context: replace the dots in `version` with dashes, and resolve a `resourceId` that is not numeric to its numeric ID through Hub's mapping API (as `resolveArchitectureTargets` does in Hub UI). A read matches `target` exactly, so a different form does not show in Hub UI. Test with a named architecture.
 
    Hub gives each decorator a numeric record ID that is separate from `unique-id`. Do not send `creationDateTime`, `createdBy`, `updateDateTime`, `updatedBy`, `supersededDateTime`, `supersedes` or `supersededBy`. Hub sets them and answers `400` if it receives them.
-6. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
+6. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists. Show the stored outcome **Declared** as "Control declared", with a note that configuration values are not checked. The stored value does not change.
 7. Finish the extension files that the extensions README requires: add the extension to the matrix of `build-calm-hub-extensions.yml` before the pull request, add a case to `TestExtensionManifestLoaderShould`, and add a row to the README table. Do not change the publish workflow. Confirm that `docker build` works locally.
 
 The demo setup script publishes the reviewed `0.1.0` rule set as the reviewer's principal.
 
 Left out of the slice: paging, element filtering, drafts, the size check, the writer-metadata check, the lock, and detailed errors for invalid input.
 
-**Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram and the tab lists each threat's outcomes. Rerun and confirm that no findings are duplicated. Add tests for these checks: a run with no rule set fails and writes nothing, the stored report holds the correct rule-set hash, a fixture wrapped in the report envelope passes the base decorator definition, its `data` passes the report schema, and a rerun finds the current finding by `type`, `target` and threat ID and creates no second one.
+**Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram, the tab lists each threat's outcomes, and a declared control shows as "Control declared" with the note. Rerun and confirm that no findings are duplicated. Add tests for these checks: a run with no rule set fails and writes nothing, the stored report holds the correct rule-set hash, a fixture wrapped in the report envelope passes the base decorator definition, its `data` passes the report schema, and a rerun finds the current finding by `type`, `target` and threat ID and creates no second one.
 
 > Do not deploy the slice to a shared Hub. It writes before the size and writer checks exist. Finish phase 3 first.
 
@@ -255,7 +255,7 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 
 ## Phase 6 — Packaging and release readiness
 
-1. Document installation and operator settings in the extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the assistant workflow.
+1. Document installation and operator settings in the extension. Document that a rerun can differ when a **Reuse existing** schema changes, because the report does not record the candidates. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the assistant workflow.
 2. Install in a fresh writable Hub with the type reservations, and run the setup script. Repeat the designer, access and writer checks. Measure representative reports against the 1 MiB decorator limit and check that Hub's decorator read permissions suit the report contents. Estimate namespace growth from saved reports and changed or retired findings. Document how a `global_admin` removes old histories. Explain that deletion removes the current record and all its revisions.
 3. Document how the reviewer publishes and updates the rule set, who may do it, that its `target-type` of `architecture` is a Hub limit, and that its target uses only `A-Za-z0-9_/.-`.
 4. Record Hub-side schema validation and run recovery as post-MVP options.
