@@ -1,6 +1,6 @@
 # Proposed implementation plan for #4017
 
-Implement US-01 through US-06 in `calm-hub-extensions/compliance` using the existing CALM Hub extension points. Store reports and threat findings through Hub's decorator API. Use one STRIDE assessment per architecture version and one pinned CCC release. Use a writable Hub with the decorator storage layout from ADR 0020.
+Implement US-01 through US-06 in `calm-hub-extensions/compliance` using the existing CALM Hub extension points. Store reports and threat findings through Hub's decorator API. Use one STRIDE assessment per architecture version and one pinned CCC release. Store the reviewed rule set in Hub as a reserved decorator. Use a writable Hub with the decorator storage layout from ADR 0020.
 
 See the [design](4017-proposed-design.md) and [architect stories](4017-compliance-user-stories.md). The [other persona stories](4017-compliance-user-stories-other-personas.md) cover CLI and MCP commands. [Potential UI updates](potential-update-calm-hub-ui.md) covers follow-up Hub UI work. Unresolved decisions are in the [open questions](4017-open-questions.md).
 
@@ -135,8 +135,9 @@ Goal: one happy-path run on Submit Payment, from the designer to badges on the d
    - Check that the caller can read the version and its assessment.
    - Resolve the one linked assessment and validate it.
    - Read control requirement schemas and the CCC IDs they declare from the configured domain list. **Declared** reads the exact version the architecture references. **Reuse existing** reads the latest version of each control.
+   - Read the current `compliance-rule-set` decorator (fixed target `/compliance/rule-sets/ccc-core`, newest saved record, writer is the reviewer's principal). Validate it with the phase 1 validator. Fail the run with no writes if it is missing, invalid or from another writer.
    - Call the phase 1 mapper.
-5. Store the report and the findings as Hub decorators. Reserve `compliance-report` and `compliance-threat-finding` for the service principal, and check the Hub start-up log line that lists each reserved type. Build each decorator with the fields in the table below. Validate the envelope against the CALM base decorator definition and `data` against the extension-owned schema. In `payload-schemas.ts`, reuse the Phase 1 report schema and require a run ID on the stored report. Save the report. Upsert findings by threat. Hub does not enforce `unique-id`, so once per run list the current IDs with `GET …/decorators?target=<version>&type=<type>`, read each one, keep those whose `target` equals the exact version (a version query also returns architecture-level decorators), and map the threat ID in `data` to the numeric ID. Hub gives an update of a reserved type a new numeric decorator ID and supersedes the old one, so look up the current ID before each upsert. Register **Threat findings**: `identified` is amber and `retired` is hidden.
+5. Store the report and the findings as Hub decorators. Reserve `compliance-report` and `compliance-threat-finding` for the service principal, and check the Hub start-up log line that lists each reserved type. Build each decorator with the fields in the table below. Validate the envelope against the CALM base decorator definition and `data` against the extension-owned schema. In `payload-schemas.ts`, reuse the Phase 1 report schema and require a run ID and the SHA-256 hash of the rule-set content that the run read. The Phase 1 report and offline runner stay unchanged. Reserve `compliance-rule-set` for the reviewer's principal and check its start-up log line. The rule-set envelope uses `unique-id` = rule-set version, the fixed target, `target-type` `["architecture"]` and `applies-to` `["rule-set"]`. Reject any target outside `A-Za-z0-9_/.-`, with a test. Check that a reserved type works with this target and check what Hub UI shows for it. If the reserved-type check fails, stop and ask for a Hub change. Save the report. Upsert findings by threat. Hub does not enforce `unique-id`, so once per run list the current IDs with `GET …/decorators?target=<version>&type=<type>`, read each one, keep those whose `target` equals the exact version (a version query also returns architecture-level decorators), and map the threat ID in `data` to the numeric ID. Hub gives an update of a reserved type a new numeric decorator ID and supersedes the old one, so look up the current ID before each upsert. Register **Threat findings**: `identified` is amber and `retired` is hidden.
 
    | Envelope field | `compliance-report` | `compliance-threat-finding` |
    |---|---|---|
@@ -154,9 +155,11 @@ Goal: one happy-path run on Submit Payment, from the designer to badges on the d
 6. Add a basic **Compliance** tab. It shows the summary and an unpaged list of threats, elements and outcomes. It prompts for a run when no report exists.
 7. Finish the extension files that the extensions README requires: add the extension to the matrix of `build-calm-hub-extensions.yml` before the pull request, add a case to `TestExtensionManifestLoaderShould`, and add a row to the README table. Do not change the publish workflow. Confirm that `docker build` works locally.
 
+The demo setup script publishes the reviewed `0.1.0` rule set as the reviewer's principal.
+
 Left out of the slice: paging, element filtering, drafts, the size check, the writer-metadata check, the lock, and detailed errors for invalid input.
 
-**Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram and the tab lists each threat's outcomes. Rerun and confirm that no findings are duplicated. Add tests for these checks: a fixture wrapped in the report envelope passes the base decorator definition, its `data` passes the report schema, and a rerun finds the current finding by `type`, `target` and threat ID and creates no second one.
+**Verify the slice** — On a clean writable Hub, run Submit Payment with no declared controls. Confirm the badges appear on the diagram and the tab lists each threat's outcomes. Rerun and confirm that no findings are duplicated. Add tests for these checks: a run with no rule set fails and writes nothing, the stored report holds the correct rule-set hash, a fixture wrapped in the report envelope passes the base decorator definition, its `data` passes the report schema, and a rerun finds the current finding by `type`, `target` and threat ID and creates no second one.
 
 > Do not deploy the slice to a shared Hub. It writes before the size and writer checks exist. Finish phase 3 first.
 
@@ -166,13 +169,14 @@ Left out of the slice: paging, element filtering, drafts, the size check, the wr
 |---|---|---|
 | `extension.json`, `src/main.ts`, `server.ts`, `problem.ts`, `identity.ts`, tsup config, `Dockerfile`, README | Create | Sidecar scaffold, from `c4` |
 | `src/hub-client.ts`, `run.ts`, `report.ts`, `findings.ts`, `payload-schemas.ts`, `blocks.ts` (proposed) | Create | Run route, report and findings, basic tab. `payload-schemas.ts` validates the decorator envelope and each `data` object |
+| `src/rule-set-store.ts` (proposed), setup script | Create, update | Read, validate and hash the Hub rule set. Publish it in the demo |
 | Build workflow matrix, Java manifest test, extensions README | Update | Required by the extensions README. No publish workflow |
 
 ## Phase 3 — Harden the run and publication
 
 1. **Input checks.** Name the invalid field or unknown ID in each error. Reject a missing, wrong-version or ambiguous assessment, a schema violation, and an unknown flow, node or relationship ID. Write nothing on a rejection.
 2. **Access.** Bind the assertion to the Hub, extension, route, scope, namespace, method, path, query and body. Enforce its lifetime and single use of the request ID. Use `callerPermissions` where the run route also needs read access. Start from the `jti`, `htm`, `htp` and `bdh` checks of the `c4` verifier.
-3. **Writers.** Check `createdBy` and `updatedBy` on every report, including reports created before the reservation. Return the latest matching report by save order, with the decorator ID as a tie-breaker.
+3. **Writers.** Check `createdBy` and `updatedBy` on every report and on the rule-set decorator (a rule set from another writer is ignored), including reports created before the reservation. Return the latest matching report by save order, with the decorator ID as a tie-breaker.
 4. **Size and failures.** Check that the serialized report is at most 1 MiB before any write. Add a lock per exact version. Return a consistent error for validation, access, mapping, size and write failures.
 5. **Retirement.** Set findings for removed threats to `retired`. Replace `applies-to` for a retained threat, so elements a threat no longer names are cleared.
 
@@ -198,6 +202,7 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 - Confirm that Hub refuses direct report and finding writes from another namespace writer.
 - Confirm that reports with wrong or missing writer metadata are ignored. Create a report as an ordinary user before the reservation, restart Hub with the reservation, and confirm that the report is ignored. A reservation does not vouch for earlier decorators of the type.
 - The failure, lock and size checks below use a mocked Hub client. They need no real Hub.
+- Confirm that a missing, invalid or other-writer rule set fails the run with one consistent error and no writes.
 - Inject a write failure before the report save and verify that nothing is written.
 - Inject a failure after some findings and verify that the error shows, a rerun leaves one finding per threat, and no duplicates remain.
 - Verify the size error and that nothing is saved.
@@ -252,8 +257,9 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 
 1. Document installation and operator settings in the extension. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the assistant workflow.
 2. Install in a fresh writable Hub with the type reservations, and run the setup script. Repeat the designer, access and writer checks. Measure representative reports against the 1 MiB decorator limit and check that Hub's decorator read permissions suit the report contents. Estimate namespace growth from saved reports and changed or retired findings. Document how a `global_admin` removes old histories. Explain that deletion removes the current record and all its revisions.
-3. Record Hub-side schema validation and run recovery as post-MVP options.
-4. Document the service account for a production Hub in the `secure` profile (an OIDC client). Give it `write` on the namespace and `read` on the control domains, and name it as the writer of both reserved types. Read the Hub OIDC documentation first. Local tests do not cover this path.
+3. Document how the reviewer publishes and updates the rule set, who may do it, that its `target-type` of `architecture` is a Hub limit, and that its target uses only `A-Za-z0-9_/.-`.
+4. Record Hub-side schema validation and run recovery as post-MVP options.
+5. Document the service account for a production Hub in the `secure` profile (an OIDC client). Give it `write` on the namespace and `read` on the control domains, and name it as the writer of both reserved types. Read the Hub OIDC documentation first. Local tests do not cover this path.
 
 **Verify large report display** — Save a report just under the 1 MiB limit whose inline table would exceed the proxy's default 1 MiB response limit. Open it as a read-only caller through the proxy. Check the first and last pages and verify that selecting an element filters the findings across pages. Fail a page request and verify that the summary stays visible and the page can be retried.
 

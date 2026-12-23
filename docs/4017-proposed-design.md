@@ -1,6 +1,6 @@
 # CALM Hub compliance extension design
 
-Build a sidecar in `calm-hub-extensions/compliance` for one CALM Hub. It uses existing Hub extension points and a reviewed rule set for one pinned FINOS Common Cloud Controls (CCC) catalog release. Each architecture version has one STRIDE assessment. Support for several assessments or frameworks is follow-up work.
+Build a sidecar in `calm-hub-extensions/compliance` for one CALM Hub. It uses existing Hub extension points and a reviewed rule set, stored in Hub, for one pinned FINOS Common Cloud Controls (CCC) catalog release. Each architecture version has one STRIDE assessment. Support for several assessments or frameworks is follow-up work.
 
 A **run** maps the STRIDE assessment linked to an exact architecture version against the pinned rules and the control requirement schemas in Hub. It saves a report and publishes one threat finding per threat.
 
@@ -28,7 +28,6 @@ flowchart TB
         Manifest["extension.json"]
         Sidecar["HTTP sidecar"]
         Mapper["Threat-driven mapper"]
-        Rules["Versioned CCC rules"]
     end
 
     Manifest -->|Hub loads at startup| Registry
@@ -39,10 +38,9 @@ flowchart TB
     Sidecar -->|Inspector blocks via proxy| Designer
     Sidecar -->|Fetch exact version| Architectures
     Sidecar -->|Read requirement schemas and CCC IDs| Controls
-    Decorators -->|Return STRIDE assessment| Sidecar
+    Decorators -->|Return STRIDE assessment and reviewed rule set| Sidecar
     Sidecar <-->|Read and write reports and findings| Decorators
-    Sidecar -->|Pass architecture, assessment, requirement schemas| Mapper
-    Rules --> Mapper
+    Sidecar -->|Pass architecture, assessment, rule set, requirement schemas| Mapper
     Mapper -->|Return outcomes| Sidecar
     Decorators -->|Threat decorators for the version| Threats
     Designer -->|Architect copies a draft request| Assistant
@@ -53,9 +51,9 @@ flowchart TB
 | Component | Functionality |
 |---|---|
 | **`extension.json`** | Declares routes and permission scopes. Registers the run form, the compliance `designer-tab`, and the **Threat findings** decorator view. |
-| **HTTP sidecar** | Reads control requirement schemas from the configured Hub domains. The default domain is `demo-common-cloud-controls`. Verifies signed requests and checks the caller's access to the version and assessment before using service credentials. The credentials belong to a service account with `write` on the namespace and `read` on the configured control domains. Its principal name is the writer of both reserved decorator types. Resolves the assessment from the exact version. Rejects a missing, wrong-version or ambiguous assessment. Validates the assessment against the CALM STRIDE threat-model decorator standard and checks that its flow and affected IDs resolve in the version. Validates each decorator against the base decorator definition and each `data` object against extension-owned schemas. Returns Hub-rendered blocks. |
+| **HTTP sidecar** | Reads control requirement schemas from the configured Hub domains. The default domain is `demo-common-cloud-controls`. Verifies signed requests and checks the caller's access to the version and assessment before using service credentials. The credentials belong to a service account with `write` on the namespace and `read` on the configured control domains. Its principal name is the writer of the reserved report and finding types. Reads the current rule set from Hub at run time, validates it, and fails the run with no writes if it is missing, invalid or from another writer. Resolves the assessment from the exact version. Rejects a missing, wrong-version or ambiguous assessment. Validates the assessment against the CALM STRIDE threat-model decorator standard and checks that its flow and affected IDs resolve in the version. Validates each decorator against the base decorator definition and each `data` object against extension-owned schemas. Returns Hub-rendered blocks. |
 | **Deterministic mapper** | Starts with each threat and the CALM IDs it names. Uses the rule set to select candidate requirements. For each element, returns **Declared**, **Reuse existing**, **Define new**, **Unmapped** or **Undetermined**. |
-| **Versioned CCC rules** | Link each threat to CCC objectives and requirement IDs. For each requirement, give the recommended scope, any applicability condition, an optional preferred schema URL used to guide drafts, and guidance for configuration, evidence and drafting. A rule does not fix which schema satisfies it. Each rule set identifies its framework, catalog release and version. |
+| **Versioned CCC rules** | Link each threat to CCC objectives and requirement IDs. For each requirement, give the recommended scope, any applicability condition, an optional preferred schema URL used to guide drafts, and guidance for configuration, evidence and drafting. A rule does not fix which schema satisfies it. Each rule set identifies its framework, catalog release and version. The rules are stored in Hub as a `compliance-rule-set` decorator. They are not bundled in the image. |
 | **Report store** | Saves one `compliance-report` per run on the exact version. Returns the most recently saved report that matches the version's assessment and the pinned release. |
 
 ## Outcome rules
@@ -76,7 +74,7 @@ When a threat has no reviewed mapping, the analysis completes and reports **Unma
 
 **Mapping chain.** The mapper matches each existing assessment classification by its exact scheme and value. A match selects reviewed CCC threats and control objectives. The rule set lists which requirements to evaluate for each objective. The mapper checks those requirements against the element scope, type, and metadata. For example, `STRIDE / information-disclosure` selects both encryption objectives, and the mapper checks the conditions for each.
 
-The **rule-set reviewer** approves the rule set before release. For each selected objective, the reviewer chooses requirements and records why others were skipped. The report states that it covers the reviewed subset and that TLP applicability is not evaluated.
+The **rule-set reviewer** approves the rule set before release. For each selected objective, the reviewer chooses requirements and records why others were skipped. The reviewer's principal is the only writer of the rule-set decorator. The report states that it covers the reviewed subset and that TLP applicability is not evaluated.
 
 **Limitation: TLP.** Each CCC requirement applies at some Traffic Light Protocol (TLP) levels. The MVP does not evaluate this, so a report can list a requirement that does not apply at an element's level. A production roll-out must account for TLP. The rule set records the reviewed subset of the CCC catalog for each mapped classification.
 
@@ -101,12 +99,13 @@ The demo requirement schemas live in `calm-hub-extensions/compliance/fixtures`. 
 
 ## Decorator storage and validation
 
-Both types target the exact architecture version.
+The report and finding types target the exact architecture version. The rule-set type uses a fixed path target (see below).
 
 | Decorator type | Purpose | Contents |
 |---|---|---|
 | `compliance-threat-finding` | One current diagram finding per threat. | Top-level `applies-to` lists the IDs the threat names. The payload identifies the source assessment and threat, and has the label and status. |
-| `compliance-report` | One saved result per run. The tab reads it. | Run ID, assessment ID and revision, flow, CCC release, mapper and rule-set versions. Findings by threat with affected IDs. For each element, the requirement, rule, outcome, any matching control, the matched Hub schema URLs, guidance, and any missing field. |
+| `compliance-rule-set` | The current reviewed rule set. The sidecar reads it at run time. | The Phase 1 rule-set content. |
+| `compliance-report` | One saved result per run. The tab reads it. | Run ID, assessment ID and revision, flow, CCC release, mapper and rule-set versions, and the rule-set content hash. Findings by threat with affected IDs. For each element, the requirement, rule, outcome, any matching control, the matched Hub schema URLs, guidance, and any missing field. |
 
 | Envelope field | `compliance-report` | `compliance-threat-finding` |
 |---|---|---|
@@ -120,11 +119,15 @@ Both types target the exact architecture version.
 
 Hub gives each decorator a numeric record ID that is separate from `unique-id`. Hub does not check that `unique-id` is unique. An update of a reserved type stores a new decorator with a new numeric ID and supersedes the old one. Once per run, the sidecar lists the current IDs for the type and the version target, reads each one, keeps those whose `target` equals the exact version, and maps the threat ID in `data` to the numeric ID. The version query also returns architecture-level decorators. The sidecar sends none of the Hub-owned fields (`creationDateTime`, `createdBy`, `updateDateTime`, `updatedBy`, `supersededDateTime`, `supersedes`, `supersededBy`). Hub refuses them with `400`.
 
-Use a writable Hub with the storage layout from ADR 0020. Reserve both types in Hub configuration for the Compliance Manager service principal, and give it namespace write access and read access to the configured control domains. Require Hub's `createdBy` and `updatedBy` to match that principal before using a report, including reports created before the reservation. Validate payloads before writing. Check that a serialized report is at most 1 MiB.
+**Rule-set decorator.** `unique-id` is the rule-set version. `target` is the fixed path `/compliance/rule-sets/ccc-core`, which is not an architecture. `target-type` is `["architecture"]` because Hub accepts no other value. `applies-to` is a placeholder (`["rule-set"]`) because the base definition requires it. Hub's read query allows only `A-Za-z0-9_/.-` in `target`, so the sidecar and the publish step reject any other character. The sidecar uses the newest saved record of the type and target, and requires its writer to be the reviewer's principal. The report records the SHA-256 hash of the content it read.
+
+This is a workaround for a Hub limit. Hub attaches a decorator only to an architecture. Tests on a local Hub in `proxy-auth` showed that it accepts a free-form `target` when `target-type` is `["architecture"]`, and refuses `namespace` and custom target types. A version-less architecture target is accepted, but it also shows in that architecture's version views, so the fixed path is used. A target with `:` is saved but cannot be read back by `target`. A decorator target type for non-architecture documents is a CALM Hub enhancement. Raise it with the CALM Hub project. Changes to CALM Hub are out of scope for this work.
+
+Use a writable Hub with the storage layout from ADR 0020. Reserve the report and finding types in Hub configuration for the Compliance Manager service principal, and reserve the rule-set type for the reviewer's principal, and give it namespace write access and read access to the configured control domains. Require Hub's `createdBy` and `updatedBy` to match that principal before using a report, including reports created before the reservation. Validate payloads before writing. Check that a serialized report is at most 1 MiB.
 
 ### Compliance report format
 
-Use versioned JSON for the mapper result and define its JSON Schema in Phase 1. Start the report format at version `1`. The offline runner prints it as indented JSON. The mapper result contains no run ID or timestamp. In Phase 2, `payload-schemas.ts` reuses the report schema and requires a run ID on the stored `compliance-report` payload.
+Use versioned JSON for the mapper result and define its JSON Schema in Phase 1. Start the report format at version `1`. The offline runner prints it as indented JSON. The mapper result contains no run ID or timestamp. In Phase 2, `payload-schemas.ts` reuses the report schema and requires a run ID and the rule-set content hash on the stored `compliance-report` payload.
 
 Increase the report format version for breaking changes to the stored contract, such as renaming a field or adding a required field. The mapper and rule-set versions track changes independently.
 
