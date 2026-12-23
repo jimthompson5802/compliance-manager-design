@@ -46,6 +46,15 @@ flowchart TB
     Designer -->|Architect copies a draft request| Assistant
 ```
 
+### Local demo browser proxy
+
+For the local demo, start Hub in `proxy-auth` with the setup script. In Terminal 2, run
+`npm run demo-browser-proxy --workspace calm-hub-extensions/compliance` from the architecture-as-code
+repository root. This runs `calm-hub-extensions/compliance/demo-browser-proxy.mjs`.
+Open `http://127.0.0.1:8081`. The loopback proxy forwards browser traffic to Hub on port `8080`
+and supplies `Remote-User: compliance-writer`. Hub's extension proxy then signs the requests it
+forwards to the sidecar.
+
 ## Compliance extension components
 
 | Component | Functionality |

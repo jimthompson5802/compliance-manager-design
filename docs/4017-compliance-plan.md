@@ -12,7 +12,8 @@ Build and test locally. Do not publish an image.
 - **Image:** From the repository root, run `docker build -f calm-hub-extensions/compliance/Dockerfile -t finos/calm-hub-compliance .`. It is available after the phase 2 scaffold. Do not add the extension to `docker-publish-calm-hub-extensions.yml`.
 - **Hub:** Run Hub from source with MongoDB (`calm-hub/local-dev/docker-compose.yml`) and `-Dquarkus.profile=proxy-auth`. Hub trusts the `Remote-User` header, so no identity provider is needed. The `no-auth` and `standalone` profiles cannot test the access and writer checks.
 - **Test actors:** A bootstrap `GLOBAL` admin (create it in `no-auth`, then restart in `proxy-auth`), a writer, a read-only user, a denied user, and the service account `compliance-service`.
-- **Setup script:** Phase 0 adds a script that creates the actors and their grants and loads the fixtures.
+- **Terminal 1:** From the architecture-as-code repository root, run `npm run setup-demo-hub --workspace calm-hub-extensions/compliance`. The script creates the test actors and their grants and loads the fixtures. Wait for `Demo Hub ready`.
+- **Terminal 2:** From the same root, run `npm run demo-browser-proxy --workspace calm-hub-extensions/compliance` and open the printed URL (default `http://127.0.0.1:8081`). The module supplies `Remote-User: compliance-writer` to the local Hub. If you change `COMPLIANCE_HUB_PORT`, use the same value in both terminals. Set `COMPLIANCE_BROWSER_PORT` in Terminal 2 to change the browser port.
 
 ## Phase 0 — Agree on the MVP and fixtures
 
@@ -165,7 +166,7 @@ Goal: one happy-path run on Submit Payment, from the designer to badges on the d
 - The STRIDE standard URL in the fixtures returned HTTP 404. The sidecar validates the CALM base decorator and uses an extension-owned schema for the fields it consumes, then checks the flow and element IDs against the architecture. All four fixture assessments passed local validation.
 - Built the Docker image, the docs site, and the Hub UI bundle. The compliance workspace passed 77 tests with 91.25% line coverage and 83.01% branch coverage. Two offline runs produced identical JSON. The workflow checks passed 139 tests. Repository lint reported zero errors. Full Hub Maven verification passed 6,694 tests, including the manifest loader, after rerunning with an isolated test home to avoid inheriting local Git signing settings.
 
-- Added a Terminal 2 browser proxy command and the local demo walkthrough to the compliance README. Verified both fixture outcomes in Safari on a fresh database. Submit Payment still showed six warnings after a rerun. The compliance workspace passed 79 tests, including HTTP forwarding and proxy error checks.
+- Added `demo-browser-proxy.mjs` and the local demo walkthrough to the compliance README. Verified both fixture outcomes in Safari on a fresh database. Submit Payment still showed six warnings after a rerun. The compliance workspace passed 79 tests, including HTTP forwarding and proxy error checks.
 
 The demo setup script publishes the reviewed `0.1.0` rule set as the reviewer's principal.
 
@@ -182,6 +183,7 @@ Left out of the slice: paging, element filtering, drafts, the size check, the wr
 | `extension.json`, `src/main.ts`, `server.ts`, `problem.ts`, `identity.ts`, tsup config, `Dockerfile`, README | Create | Sidecar scaffold, from `c4` |
 | `src/hub-client.ts`, `run.ts`, `report.ts`, `findings.ts`, `payload-schemas.ts`, `blocks.ts` (proposed) | Create | Run route, report and findings, basic tab. `payload-schemas.ts` validates the decorator envelope and each `data` object |
 | `src/rule-set-store.ts` (proposed), setup script | Create, update | Read, validate and hash the Hub rule set. Publish it in the demo |
+| `demo-browser-proxy.mjs` | Create | Forward local browser requests to Hub with the demo writer identity |
 | Build workflow matrix, Java manifest test, extensions README | Update | Required by the extensions README. No publish workflow |
 
 ## Phase 3 — Harden the run and publication
