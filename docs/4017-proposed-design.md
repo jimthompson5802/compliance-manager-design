@@ -107,19 +107,19 @@ The report and finding types target the exact architecture version. The rule-set
 | `compliance-rule-set` | The current reviewed rule set. The sidecar reads it at run time. | The Phase 1 rule-set content. |
 | `compliance-report` | One saved result per run. The tab reads it. | Run ID, assessment ID and revision, flow, CCC release, mapper and rule-set versions, and the rule-set content hash. Findings by threat with affected IDs. For each element, the requirement, rule, outcome, any matching control, the matched Hub schema URLs, guidance, and any missing field. |
 
-| Envelope field | `compliance-report` | `compliance-threat-finding` |
-|---|---|---|
-| `$schema` | Base decorator definition (`…/meta/decorators.json#/defs/decorator`), so Hub checks the envelope | Same |
-| `unique-id` | The run ID | `<assessmentId>:<threatId>` |
-| `type` | `compliance-report` | `compliance-threat-finding` |
-| `target` | The exact version, as `/api/calm/namespaces/{ns}/architectures/{id}/versions/{x-y-z}` | Same |
-| `target-type` | `["architecture"]` | `["architecture"]` |
-| `applies-to` | Not set, so it applies to the whole version | The CALM IDs that the threat names, replaced on every upsert |
-| `data` | The report plus the run ID | Assessment ID and revision, threat ID, label, status |
+| Envelope field | `compliance-report` | `compliance-threat-finding` | `compliance-rule-set` |
+|---|---|---|---|
+| `$schema` | Base decorator definition (`…/meta/decorators.json#/defs/decorator`), so Hub checks the envelope | Same | Same |
+| `unique-id` | The run ID | `<assessmentId>:<threatId>` | The rule-set version, such as `0.1.0` |
+| `type` | `compliance-report` | `compliance-threat-finding` | `compliance-rule-set` |
+| `target` | The exact version, as `/api/calm/namespaces/{ns}/architectures/{id}/versions/{x-y-z}` | Same | The fixed path `/compliance/rule-sets/ccc-core`, which is not an architecture |
+| `target-type` | `["architecture"]` | `["architecture"]` | `["architecture"]`, because Hub accepts no other value |
+| `applies-to` | Not set, so it applies to the whole version | The CALM IDs that the threat names, replaced on every upsert | `["rule-set"]`, a placeholder that the base definition requires |
+| `data` | The report, the run ID and the rule-set content hash | Assessment ID and revision, threat ID, label, status | The Phase 1 rule-set content |
 
 Hub gives each decorator a numeric record ID that is separate from `unique-id`. Hub does not check that `unique-id` is unique. An update of a reserved type stores a new decorator with a new numeric ID and supersedes the old one. Once per run, the sidecar lists the current IDs for the type and the version target, reads each one, keeps those whose `target` equals the exact version, and maps the threat ID in `data` to the numeric ID. The version query also returns architecture-level decorators. The sidecar sends none of the Hub-owned fields (`creationDateTime`, `createdBy`, `updateDateTime`, `updatedBy`, `supersededDateTime`, `supersedes`, `supersededBy`). Hub refuses them with `400`.
 
-**Rule-set decorator.** `unique-id` is the rule-set version. `target` is the fixed path `/compliance/rule-sets/ccc-core`, which is not an architecture. `target-type` is `["architecture"]` because Hub accepts no other value. `applies-to` is a placeholder (`["rule-set"]`) because the base definition requires it. Hub's read query allows only `A-Za-z0-9_/.-` in `target`, so the sidecar and the publish step reject any other character. The sidecar uses the newest saved record of the type and target, and requires its writer to be the reviewer's principal. The report records the SHA-256 hash of the content it read.
+**Rule-set decorator.** Hub's read query allows only `A-Za-z0-9_/.-` in `target`, so the sidecar and the publish step reject any other character. The sidecar uses the newest saved record of the type and target, and requires its writer to be the reviewer's principal. The report records the SHA-256 hash of the content it read.
 
 This is a workaround for a Hub limit. Hub attaches a decorator only to an architecture. Tests on a local Hub in `proxy-auth` showed that it accepts a free-form `target` when `target-type` is `["architecture"]`, and refuses `namespace` and custom target types. A version-less architecture target is accepted, but it also shows in that architecture's version views, so the fixed path is used. A target with `:` is saved but cannot be read back by `target`. A decorator target type for non-architecture documents is a CALM Hub enhancement. Raise it with the CALM Hub project. Changes to CALM Hub are out of scope for this work.
 
