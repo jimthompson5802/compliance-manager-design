@@ -17,6 +17,7 @@ The [implementation plan summary](docs/implementation-plan-summary.md) records p
 | [Mapping rule set explanation](docs/mapping-rule-set-explanation.md) | How assessment classifications select CCC threats, objectives, and requirements |
 | [Detailed implementation plan](docs/4017-compliance-plan.md) | Phase tasks, acceptance criteria, and local build and test commands |
 | [Development notes](dev-setup.md) and [stacked PR workflow](setup-stacked-prs.md) | Phase approvals, progress tracking, and branch setup |
+| [Presentations](presentations/README.md) | The MVP-1 overview deck for CALM maintainers, and where its numbers come from |
 
 ## Example files
 

@@ -14,6 +14,7 @@ The plan covers US-01 to US-06 in `calm-hub-extensions/compliance`. It stores re
 
 ## Notes
 
+- **Phase 0 findings:** The Hub checks are in [Phase 0 progress](4017-compliance-plan.md#phase-0-progress). Hub keeps `framework-mappings` across schema versions and names the writer by principal under `proxy-auth` (not under `no-auth`). The writer, reader and denied grants work, and a setup rerun leaves one assessment per version.
 - **Order of work:** Phases 0 and 1 are complete. Phase 2 is built and in review. Phase 3 is the next work.
 - **Merge order:** #4212 builds on #4141. Merge #4141 first.
 - **Not published:** The extension is in the build and schema-compatibility workflows. It is not in the Docker publish workflow, and Hub's Compose file does not load it.
