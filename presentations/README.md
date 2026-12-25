@@ -2,7 +2,7 @@
 
 | Deck | Audience | Covers |
 | --- | --- | --- |
-| [mvp-1-overview.pptx](mvp-1-overview.pptx) | CALM maintainers | Phases 0 to 2, how the rule set parts fit together, one worked example, MVP-1 scope, user stories, plan progress, open questions, and the request to continue past MVP-1 |
+| [mvp-1-overview.pptx](mvp-1-overview.pptx) | CALM maintainers | Phases 0 to 2, how the rule set parts fit together, one worked example, MVP-1 scope, user stories, plan progress, open questions, the request to continue past MVP-1, and an appendix that traces one rule set mapping (STRIDE tampering) through the file |
 
 The `.pptx` file is the source of truth. Edit it in PowerPoint. Speaker notes are in the file.
 
