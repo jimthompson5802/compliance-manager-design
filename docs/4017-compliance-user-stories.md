@@ -50,20 +50,20 @@ As an architect, I want to see the threats and recommended controls for a select
 
 ## US-04 Draft a reused control
 
-As an architect, I want my assistant to draft the control entry for a **Reuse existing** recommendation, so that I can review it before changing the architecture.
+As an architect, I want the CALM AI Assistant to draft the control entry for a **Reuse existing** recommendation, so that I can review it before changing the architecture.
 
-- The tab gives me a request to copy into my assistant. It includes the threat, element, requirement, rule-set version, scope, `requirement-url`, and configuration and evidence guidance.
-- The assistant uses the existing [control creation tool](https://github.com/finos/architecture-as-code/blob/main/calm-ai/tools/control-creation.md) to draft the entry. I review it and decide whether to apply it.
+- I have set up the CALM AI Assistant with `calm init-ai`. The tab gives me a request to copy into it. It includes the threat, element, requirement, rule-set version, scope, `requirement-url`, and configuration and evidence guidance.
+- The CALM AI Assistant uses the existing [control creation tool](https://github.com/finos/architecture-as-code/blob/main/calm-ai/tools/control-creation.md) to draft the entry. I review it and decide whether to apply it.
 - After I apply it and rerun, the same recommendation changes to **Declared**.
 
 ## US-05 Draft a new control
 
-As an architect, I want my assistant to draft a new control for a **Define new** recommendation, so that I can add a control that does not exist yet.
+As an architect, I want the CALM AI Assistant to draft a new control for a **Define new** recommendation, so that I can add a control that does not exist yet.
 
 - The copied request includes the threat, element, CCC objective, the intended mitigation, and why no Hub requirement schema fits.
-- The assistant drafts a control requirement schema and a configuration. The schema declares the CCC requirement ID in `framework-mappings`, so the next run recognizes it with no rule-set change. It labels both as a proposal for review.
-- I review the draft. I publish the new requirement to Hub and add the control to the architecture with my assistant and the existing Hub tools. The extension does not publish it. After I rerun, the recommendation changes to **Declared**.
-- Analysis works with AI disabled. I use my assistant only when I want a draft.
+- The CALM AI Assistant drafts a control requirement schema and a configuration. The schema declares the CCC requirement ID in `framework-mappings`, so the next run recognizes it with no rule-set change. It labels both as a proposal for review.
+- I review the draft. I publish the new requirement to Hub and add the control to the architecture with the CALM AI Assistant and the existing Hub tools. The extension does not publish it. After I rerun, the recommendation changes to **Declared**.
+- Analysis works with AI disabled. I use the CALM AI Assistant only when I want a draft.
 
 ## US-06 See threat findings on the diagram
 

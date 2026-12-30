@@ -12,7 +12,7 @@ Unresolved decisions are in the [open questions](4017-open-questions.md).
 
 ```mermaid
 flowchart TB
-    Assistant["Architect's existing assistant"]
+    Assistant["CALM AI Assistant (set up with calm init-ai)"]
 
     subgraph Hub["Existing CALM Hub"]
         Registry["Extension registry"]
@@ -102,8 +102,8 @@ The demo requirement schemas live in `calm-hub-extensions/compliance/fixtures`. 
 | US-01 · Run | Bind the form to the version on screen. Show its assessment and the CCC release. Reject invalid or unauthorized requests before evaluation or writes. Show a failed run separately from a completed run with zero gaps. |
 | US-02 · Review | List by threat: elements, requirements with IDs and names, and an outcome per element. The tab shows the stored outcome **Declared** as "Control declared", with a note that configuration values are not checked. **Declared** and **Reuse existing** show the matching Hub schema URLs. **Reuse existing** also shows the scope and configuration and evidence guidance. **Define new** shows the objective and what the control must achieve. **Undetermined** names the missing field. Prompt for a run when no report matches. |
 | US-03 · Inspect | Use the tab's resource and selected-element context to filter the same report by CALM ID. A relationship threat appears on an endpoint only if it names that node. Show unmapped threats without requirement rows. Show **No requirements apply** only for a confirmed outcome. |
-| US-04 · Reuse draft | The tab gives a copyable request with the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. It points the assistant to the control creation tool. |
-| US-05 · New draft | The tab gives a copyable request with the threat, element, objective, intended mitigation, and why no Hub schema fits. It asks for a requirement schema that declares the CCC requirement ID in `framework-mappings`, and a configuration, labelled as a proposal. The architect publishes with the assistant and existing Hub tools. |
+| US-04 · Reuse draft | The extension does not call an assistant. The tab gives a copyable request, which the architect runs in the CALM AI Assistant (set up with `calm init-ai`). The request with the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. It points the CALM AI Assistant to the control creation tool. |
+| US-05 · New draft | The tab gives a copyable request for the CALM AI Assistant with the threat, element, objective, intended mitigation, and why no Hub schema fits. It asks for a requirement schema that declares the CCC requirement ID in `framework-mappings`, and a configuration, labelled as a proposal. The architect publishes with the CALM AI Assistant and existing Hub tools. |
 | US-06 · Badges | Register an independently toggleable **Threat findings** view. Map `identified` to amber and hide `retired`. Hub's standard badge details list labels and statuses. |
 
 ## Decorator storage and validation

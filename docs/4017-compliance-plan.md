@@ -251,12 +251,14 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 
 [US-04](4017-compliance-user-stories.md#us-04-draft-a-reused-control) · [US-05](4017-compliance-user-stories.md#us-05-draft-a-new-control)
 
-1. For **Reuse existing**, provide a request that includes the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. Point the assistant to the existing control creation tool.
-2. For **Define new**, provide a request that includes the threat, element, objective, intended mitigation, and why no Hub schema fits. Ask for a requirement schema that declares the CCC requirement ID in `framework-mappings`, and a configuration, labelled as a proposal. The architect publishes with the assistant and the existing Hub tools.
+**Prerequisite:** the architect has set up the CALM AI Assistant with `calm init-ai`. The extension does not call it. It only provides the request text.
+
+1. For **Reuse existing**, provide a request that includes the threat, element, requirement, rule-set version, scope, `requirement-url`, and guidance. Point the CALM AI Assistant to the existing control creation tool.
+2. For **Define new**, provide a request that includes the threat, element, objective, intended mitigation, and why no Hub schema fits. Ask for a requirement schema that declares the CCC requirement ID in `framework-mappings`, and a configuration, labelled as a proposal. The architect publishes with the CALM AI Assistant and the existing Hub tools.
 
 **Verify the drafts:**
 - Automate checks on both generated requests for their required content.
-- Run both cases with one assistant configured by `calm init-ai`.
+- Run both cases with the CALM AI Assistant configured by `calm init-ai`.
 - For **Reuse existing**, apply the draft to the test version and rerun with AI disabled. Verify that the same threat, requirement and element move to **Declared** and that the report references the new control.
 - For **Define new**, verify that the draft is labelled a proposal. After the new requirement is published to the `demo-common-cloud-controls` domain and the control is added, verify that a rerun shows **Declared** with no rule-set change, and that the report names the new schema URL.
 
@@ -269,7 +271,7 @@ Then remove API Gateway from replay's affected IDs and rerun. After a refresh, r
 
 ## Phase 6 — Packaging and release readiness
 
-1. Document installation and operator settings in the extension. Document that a rerun can differ when a **Reuse existing** schema changes, because the report does not record the candidates. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the assistant workflow.
+1. Document installation and operator settings in the extension. Document that a rerun can differ when a **Reuse existing** schema changes, because the report does not record the candidates. Include the supported catalog and rule-set versions, writer permissions, Hub-backed storage, the single active sidecar, the configured domain list, the demo schema setup script, how to publish control requirement schemas, and the CALM AI Assistant workflow, including `calm init-ai` setup.
 2. Install in a fresh writable Hub with the type reservations, and run the setup script. Repeat the designer, access and writer checks. Measure representative reports against the 1 MiB decorator limit and check that Hub's decorator read permissions suit the report contents. Estimate namespace growth from saved reports and changed or retired findings. Document how a `global_admin` removes old histories. Explain that deletion removes the current record and all its revisions.
 3. Document how the reviewer publishes and updates the rule set, who may do it, that its `target-type` of `architecture` is a Hub limit, and that its target uses only `A-Za-z0-9_/.-`.
 4. Record Hub-side schema validation and run recovery as post-MVP options.
